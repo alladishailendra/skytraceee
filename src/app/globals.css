@@ -336,3 +336,62 @@ input, select, textarea {
 @media (max-width: 640px) {
   .editorial-heading { font-size: clamp(2rem, 10vw, 3rem); }
 }
+
+
+/* SKYTRACE editorial light workspace — replaces the boxed dark dashboard treatment */
+:root {
+  color-scheme: light;
+  --background: #f5f4f0;
+  --surface: #ffffff;
+  --surface-light: #eeede8;
+  --surface-raised: #e7e5de;
+  --sidebar: #f8f7f3;
+  --border: rgba(37, 45, 52, .12);
+  --border-strong: rgba(37, 45, 52, .22);
+  --foreground: #20262b;
+  --muted: #687078;
+  --subtle: #8a9095;
+  --cyan: #567d8b;
+  --blue: #617f9b;
+  --purple: #80749a;
+  --amber: #a8783e;
+  --green: #477b61;
+  --red: #b35c56;
+  --surface-glass: rgba(255,255,255,.72);
+  --line-soft: rgba(37,45,52,.09);
+  --line-highlight: rgba(86,125,139,.32);
+}
+html { scrollbar-color: #c7c8c5 #f5f4f0; }
+body { background: #f5f4f0; color: #20262b; }
+.metric-card,.station-card,.instrument-panel,.glass-panel {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.metric-card:hover,.panel-hover:hover,.instrument-panel:hover {
+  background: rgba(255,255,255,.45) !important;
+  box-shadow: none !important;
+}
+.instrument-label { color: #687078; }
+.instrument-value { color: #20262b; }
+.brand-mark { background: #ebe9e2; }
+.nav-active {
+  background: #eae8e1;
+  box-shadow: inset 2px 0 #a8783e;
+}
+.editorial-heading { color: #20262b; }
+.science-rule { background: linear-gradient(90deg,#a8783e,rgba(37,45,52,.1),transparent); }
+/* Convert legacy dark utility surfaces and text to the shared light palette. */
+[class*="bg-[#0"],[class*="bg-[#1"],[class*="bg-[#07"],[class*="bg-[#08"],[class*="bg-[#09"],[class*="bg-[#10"],[class*="bg-[#11"],[class*="bg-[#12"],[class*="bg-[#15"],[class*="bg-[#17"] {
+  background-color: #f5f4f0 !important;
+  background-image: none !important;
+}
+.text-white { color: #20262b !important; }
+.text-slate-100,.text-slate-200,.text-slate-300 { color: #30383e !important; }
+.text-slate-400,.text-slate-500 { color: #687078 !important; }
+.text-slate-600,.text-slate-700 { color: #858b90 !important; }
+.border-white\/10,.border-white\/\[0\.08\],.border-white\/\[0\.07\],.border-white\/\[0\.06\] { border-color: rgba(37,45,52,.12) !important; }
+.bg-white\/\[0\.02\],.bg-white\/\[0\.025\],.bg-white\/\[0\.035\],.bg-white\/\[0\.04\] { background: transparent !important; }
