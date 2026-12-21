@@ -61,12 +61,12 @@ const capabilities = [
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen overflow-hidden bg-[#060914] text-white">
+    <main className="min-h-screen overflow-hidden bg-[#080b10] text-white">
       {/* Navigation */}
-      <header className="relative z-20 border-b border-white/[0.08] bg-[#060914]/85 backdrop-blur-xl">
+      <header className="relative z-20 border-b border-white/[0.08] bg-[#080b10]/85 backdrop-blur-xl">
         <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-5 sm:px-8">
           <Link href="/" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-300/25 bg-cyan-300/10 text-cyan-300">
+            <div className="flex h-10 w-10 items-center justify-center rounded-sm border border-[var(--border)] bg-[#111923] text-[var(--amber)]">
               <Aperture size={23} />
             </div>
             <div>
@@ -76,16 +76,16 @@ export default function HomePage() {
           </Link>
 
           <nav className="hidden items-center gap-8 text-sm text-slate-400 md:flex">
-            <a href="#platform" className="transition hover:text-cyan-300">Platform</a>
-            <a href="#capabilities" className="transition hover:text-cyan-300">Capabilities</a>
-            <a href="#about" className="transition hover:text-cyan-300">About</a>
+            <a href="#platform" className="transition hover:text-[var(--amber)]">Platform</a>
+            <a href="#capabilities" className="transition hover:text-[var(--amber)]">Capabilities</a>
+            <a href="#about" className="transition hover:text-[var(--amber)]">About</a>
           </nav>
 
           <div className="flex items-center gap-3">
-            <Link href="/auth?next=%2Fdashboard" className="hidden rounded-lg px-4 py-2.5 text-sm text-slate-300 transition hover:text-white sm:block">
+            <Link href="/auth?next=%2Fdashboard" className="hidden rounded-sm px-4 py-2.5 text-sm text-slate-300 transition hover:text-white sm:block">
               Sign in
             </Link>
-            <Link href="/auth?mode=signup&next=%2Fdashboard" className="flex items-center gap-2 rounded-lg border border-cyan-300/30 bg-cyan-300/10 px-4 py-2.5 text-sm font-semibold text-cyan-200 transition hover:bg-cyan-300/20">
+            <Link href="/auth?mode=signup&next=%2Fdashboard" className="flex items-center gap-2 rounded-sm border border-[var(--border-strong)] bg-white/[0.04] px-4 py-2.5 text-sm font-semibold text-[var(--amber)] transition hover:bg-[#c9a477]/20">
               Get started <ArrowUpRight size={15} />
             </Link>
           </div>
@@ -106,14 +106,14 @@ export default function HomePage() {
 
         <div className="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 py-24 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:py-32">
           <div>
-            <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/[0.06] px-4 py-2 text-[10px] font-semibold tracking-[0.19em] text-cyan-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_#67e8f9]" />
+            <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-[#c9a477]/[0.06] px-4 py-2 text-[10px] font-semibold tracking-[0.19em] text-[var(--amber)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#c9a477] shadow-[0_0_10px_#67e8f9]" />
               A NEW PERSPECTIVE ON THE UNIVERSE
             </div>
 
-            <h1 className="max-w-3xl text-5xl font-semibold leading-[1.08] tracking-tight sm:text-6xl lg:text-[76px]">
+            <h1 className="max-w-3xl editorial-heading font-semibold">
               Explore beyond
-              <span className="block bg-gradient-to-r from-cyan-200 via-blue-300 to-purple-300 bg-clip-text text-transparent">
+              <span className="block bg-gradient-to-r from-[#e8edf2] via-[#a8c5d3] to-[#c9a477] bg-clip-text text-transparent">
                 what you can see.
               </span>
             </h1>
@@ -124,17 +124,17 @@ export default function HomePage() {
             </p>
 
             <div className="mt-10 flex flex-wrap gap-4">
-              <Link href="/auth?mode=signup&next=%2Fdashboard" className="group flex items-center gap-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-6 py-4 text-sm font-semibold text-white shadow-[0_10px_40px_rgba(37,126,207,0.22)] transition hover:-translate-y-1 hover:shadow-[0_14px_45px_rgba(37,126,207,0.35)]">
+              <Link href="/auth?mode=signup&next=%2Fdashboard" className="group flex items-center gap-3 rounded-sm bg-gradient-to-r from-[#c9a477] to-[#9c805f] px-6 py-4 text-sm font-semibold text-white shadow-[0_10px_40px_rgba(37,126,207,0.22)] transition hover:-translate-y-1 hover:shadow-[0_14px_45px_rgba(37,126,207,0.35)]">
                 Start your journey
                 <ArrowRight size={17} className="transition group-hover:translate-x-1" />
               </Link>
-              <a href="#platform" className="flex items-center gap-2 rounded-xl border border-white/15 px-6 py-4 text-sm text-slate-300 transition hover:border-cyan-200/40 hover:bg-white/[0.04]">
+              <a href="#platform" className="flex items-center gap-2 rounded-sm border border-white/15 px-6 py-4 text-sm text-slate-300 transition hover:border-cyan-200/40 hover:bg-white/[0.04]">
                 Discover SKYTRACE <ChevronRight size={16} />
               </a>
             </div>
 
             <div className="mt-14 flex flex-wrap gap-x-8 gap-y-4 border-t border-white/[0.09] pt-7 text-xs text-slate-500">
-              <span className="flex items-center gap-2"><Orbit size={15} className="text-cyan-300" /> Astronomical discovery</span>
+              <span className="flex items-center gap-2"><Orbit size={15} className="text-[var(--amber)]" /> Astronomical discovery</span>
               <span className="flex items-center gap-2"><Telescope size={15} className="text-blue-300" /> Observation workflows</span>
               <span className="flex items-center gap-2"><FlaskConical size={15} className="text-purple-300" /> Scientific research</span>
             </div>
@@ -150,10 +150,10 @@ export default function HomePage() {
               <div className="absolute inset-[10%] rounded-full border border-white/[0.08]" />
               <Aperture size={92} strokeWidth={0.8} className="text-cyan-100/80 drop-shadow-[0_0_20px_rgba(103,232,249,0.45)]" />
             </div>
-            <div className="absolute right-[14%] top-[21%] rounded-xl border border-white/10 bg-[#101b30]/90 p-3 shadow-xl backdrop-blur-lg">
-              <Satellite size={20} className="text-cyan-200" />
+            <div className="absolute right-[14%] top-[21%] rounded-sm border border-white/10 bg-[#101b30]/90 p-3 shadow-xl backdrop-blur-lg">
+              <Satellite size={20} className="text-[var(--amber)]" />
             </div>
-            <div className="absolute bottom-[19%] left-[12%] rounded-xl border border-white/10 bg-[#101b30]/90 p-3 shadow-xl backdrop-blur-lg">
+            <div className="absolute bottom-[19%] left-[12%] rounded-sm border border-white/10 bg-[#101b30]/90 p-3 shadow-xl backdrop-blur-lg">
               <Telescope size={20} className="text-purple-200" />
             </div>
             <div className="absolute bottom-[9%] right-[20%] text-[9px] tracking-[0.24em] text-slate-500">OBSERVE · ANALYSE · DISCOVER</div>
@@ -164,7 +164,7 @@ export default function HomePage() {
       {/* Platform introduction */}
       <section id="platform" className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:py-32">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-[0.25em] text-cyan-300">THE SKYTRACE PLATFORM</p>
+          <p className="text-xs font-semibold tracking-[0.25em] text-[var(--amber)]">THE SKYTRACE PLATFORM</p>
           <h2 className="mt-5 text-3xl font-semibold leading-tight sm:text-5xl">
             One universe.
             <span className="block text-slate-500">Multiple ways to discover it.</span>
@@ -180,16 +180,16 @@ export default function HomePage() {
           {features.map((feature) => {
             const Icon = feature.icon;
             return (
-              <article key={feature.number} className="group relative overflow-hidden rounded-2xl border border-white/[0.09] bg-gradient-to-br from-white/[0.045] to-white/[0.015] p-7 transition duration-300 hover:-translate-y-1 hover:border-cyan-200/25 sm:p-9">
+              <article key={feature.number} className="group relative overflow-hidden border border-[var(--border)] bg-[var(--surface-glass)] p-7 transition duration-300 hover:-translate-y-1 hover:border-cyan-200/25 sm:p-9">
                 <div className="flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-cyan-200/15 bg-cyan-200/[0.07] text-cyan-200">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-sm border border-cyan-200/15 bg-cyan-200/[0.07] text-[var(--amber)]">
                     <Icon size={23} />
                   </div>
                   <span className="text-xs tracking-[0.2em] text-slate-600">{feature.number}</span>
                 </div>
                 <h3 className="mt-8 text-xl font-semibold">{feature.title}</h3>
                 <p className="mt-4 max-w-md text-sm leading-7 text-slate-400">{feature.description}</p>
-                <Link href={feature.href} className="mt-7 inline-flex items-center gap-2 text-sm font-medium text-cyan-200 transition group-hover:gap-3">
+                <Link href={feature.href} className="mt-7 inline-flex items-center gap-2 text-sm font-medium text-[var(--amber)] transition group-hover:gap-3">
                   {feature.label} <ArrowRight size={15} />
                 </Link>
               </article>
@@ -214,8 +214,8 @@ export default function HomePage() {
             {capabilities.map((item) => {
               const Icon = item.icon;
               return (
-                <div key={item.title} className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-7">
-                  <Icon size={25} className="text-cyan-200" />
+                <div key={item.title} className="border border-[var(--border)] bg-[var(--surface-glass)] p-7">
+                  <Icon size={25} className="text-[var(--amber)]" />
                   <h3 className="mt-6 text-lg font-semibold">{item.title}</h3>
                   <p className="mt-3 text-sm leading-7 text-slate-400">{item.description}</p>
                 </div>
@@ -227,13 +227,13 @@ export default function HomePage() {
 
       {/* About / CTA */}
       <section id="about" className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:py-32">
-        <div className="relative overflow-hidden rounded-3xl border border-cyan-200/15 bg-gradient-to-br from-[#102846] via-[#11172e] to-[#17132e] px-7 py-16 text-center sm:px-14">
-          <div className="absolute left-1/2 top-0 h-48 w-96 -translate-x-1/2 rounded-full bg-cyan-300/10 blur-[80px]" />
+        <div className="relative overflow-hidden border border-[var(--border)] bg-[linear-gradient(120deg,#151e29,#0c121a_58%,#171b22)] px-7 py-16 text-center sm:px-14">
+          <div className="absolute left-1/2 top-0 h-48 w-96 -translate-x-1/2 rounded-full bg-[#c9a477]/10 blur-[80px]" />
           <div className="relative">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-200/20 bg-cyan-200/10 text-cyan-200">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-200/20 bg-cyan-200/10 text-[var(--amber)]">
               <Aperture size={28} />
             </div>
-            <p className="mt-8 text-xs font-semibold tracking-[0.24em] text-cyan-200">YOUR JOURNEY STARTS HERE</p>
+            <p className="mt-8 text-xs font-semibold tracking-[0.24em] text-[var(--amber)]">YOUR JOURNEY STARTS HERE</p>
             <h2 className="mx-auto mt-5 max-w-2xl text-3xl font-semibold leading-tight sm:text-5xl">
               The universe is waiting to be explored.
             </h2>
@@ -241,7 +241,7 @@ export default function HomePage() {
               Create your SKYTRACE account and enter a connected environment
               for astronomical exploration and research.
             </p>
-            <Link href="/auth?mode=signup&next=%2Fdashboard" className="mt-9 inline-flex items-center gap-3 rounded-xl bg-cyan-300 px-7 py-4 text-sm font-bold text-[#071322] transition hover:bg-cyan-200">
+            <Link href="/auth?mode=signup&next=%2Fdashboard" className="mt-9 inline-flex items-center gap-3 rounded-sm bg-[#c9a477] px-7 py-4 text-sm font-bold text-[#071322] transition hover:bg-[#d8b98f]">
               Create your account <ArrowUpRight size={17} />
             </Link>
           </div>
@@ -251,13 +251,13 @@ export default function HomePage() {
       <footer className="border-t border-white/[0.08]">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-5 px-5 py-8 text-xs text-slate-500 sm:px-8 md:flex-row md:items-center">
           <div className="flex items-center gap-3">
-            <Aperture size={20} className="text-cyan-300" />
+            <Aperture size={20} className="text-[var(--amber)]" />
             <span className="font-semibold tracking-[0.2em] text-slate-300">SKYTRACE</span>
             <span>· Astronomical Observation & Intelligence</span>
           </div>
           <div className="flex gap-6">
-            <Link href="/auth" className="transition hover:text-cyan-200">Sign in</Link>
-            <Link href="/auth?mode=signup" className="transition hover:text-cyan-200">Create account</Link>
+            <Link href="/auth" className="transition hover:text-[var(--amber)]">Sign in</Link>
+            <Link href="/auth?mode=signup" className="transition hover:text-[var(--amber)]">Create account</Link>
           </div>
         </div>
       </footer>
