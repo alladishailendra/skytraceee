@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
   AlertCircle, ArrowUpRight, Check, ChevronDown, Database,
-  FlaskConical, Plus, RadioTower, Save, Telescope,
+  FlaskConical, ImagePlus, Plus, RadioTower, Save, Telescope, X,
 } from "lucide-react";
 
 type StationOption = { id: string; name: string };
