@@ -13,7 +13,6 @@ import {
   Database,
   Image as ImageIcon,
   Radio,
-  Telescope,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
