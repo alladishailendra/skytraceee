@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   Aperture, ArrowDown, ArrowUpRight, Compass, Database, FlaskConical,
-  Image as ImageIcon, RadioTower, Telescope,
+  Image as ImageIcon, RadioTower,
 } from "lucide-react";
 
 const deepFieldImage = "https://assets.science.nasa.gov/dynamicimage/assets/science/missions/webb/science/2022/07/STScI-01G8H1K2BCNATEZSKVRN9Z69SR.png?fit=clip&h=2000&w=2000";
