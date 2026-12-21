@@ -1,24 +1,188 @@
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { RadioTower, Wifi, WifiOff } from "lucide-react";
+import { MapPin, RadioTower, Telescope } from "lucide-react";
+import {
+  DeviceRegistration,
+  ObservatoryCreation,
+} from "@/components/research/research-creation-forms";
+
+function formatCoordinate(value: number | null) {
+  return value === null ? "—" : value.toFixed(5) + "°";
+}
+
+function formatTime(value: string | null) {
+  if (!value) return "No heartbeat received";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Invalid timestamp" : date.toLocaleString();
+}
 
 export default async function ObservatoryPage() {
+  await connection();
   const supabase = await createClient();
-  const [{ data: stations }, { data: devices }] = await Promise.all([
-    supabase.from("observatories").select("id,name,location_name,latitude,longitude,elevation_m,created_at").order("created_at",{ascending:false}).limit(50),
-    supabase.from("devices").select("id,name,device_type,hardware_id,firmware_version,status,last_seen_at,connection_type").order("updated_at",{ascending:false}).limit(100),
+  const [stationsResult, devicesResult] = await Promise.all([
+    supabase
+      .from("observatories")
+      .select("id,name,location_name,latitude,longitude,elevation_m,description,created_at")
+      .order("created_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("devices")
+      .select("id,observatory_id,name,device_type,hardware_id,firmware_version,status,last_seen_at,connection_type")
+      .order("updated_at", { ascending: false })
+      .limit(100),
   ]);
-  const rows = devices || [];
-  const online = rows.filter((d)=>d.status==="online").length;
-  return <div className="mx-auto max-w-[1600px] space-y-8">
-    <header><p className="section-kicker">SKYTRACE / INSTRUMENTATION / 01</p><h1 className="editorial-heading mt-4 text-white">Observatory network</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400">Manage physical observation stations and their connected cameras, controllers and environmental sensors. Status is read from registered device records and heartbeat timestamps.</p></header>
-    <section className="grid gap-3 sm:grid-cols-3"><Metric label="Stations" value={stations?.length ?? 0}/><Metric label="Registered devices" value={rows.length}/><Metric label="Online devices" value={online}/></section>
-    <section className="instrument-panel p-5"><div className="flex items-center gap-3"><RadioTower className="text-[var(--amber)]"/><div><h2 className="text-base text-white">Observatory network</h2><p className="text-xs text-slate-500">Registered stations and configured locations</p></div></div>
-      {!stations?.length ? <Empty text="No observatory stations are registered yet. A station record will appear here after registration is implemented."/> : <div className="mt-5 divide-y divide-white/[0.07]">{stations.map((s)=><div key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div><p className="text-sm text-white">{s.name}</p><p className="mt-1 text-xs text-slate-500">{s.location_name || "Location not specified"} · {s.latitude ?? "—"}, {s.longitude ?? "—"}</p></div><span className="text-[10px] text-slate-500">{s.elevation_m != null ? `${s.elevation_m} m elevation` : "Elevation unavailable"}</span></div>)}</div>}
-    </section>
-    <section className="instrument-panel p-5"><h2 className="text-base text-white">Device inventory</h2><p className="mt-1 text-xs text-slate-500">Hardware identity, connection type and latest reported status.</p>
-      {!rows.length ? <Empty text="No devices registered. Device registration and heartbeat ingestion are not yet connected to this workspace."/> : <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[700px] text-left text-xs"><thead className="text-[9px] uppercase tracking-wider text-slate-600"><tr><th className="py-3">Device</th><th>Type</th><th>Hardware ID</th><th>Connection</th><th>Status</th><th>Last seen</th></tr></thead><tbody>{rows.map((d)=><tr key={d.id} className="border-t border-white/[0.06]"><td className="py-3 text-slate-200">{d.name}</td><td className="text-slate-400">{d.device_type}</td><td className="text-slate-500">{d.hardware_id || "—"}</td><td className="text-slate-400">{d.connection_type}</td><td><span className={`inline-flex items-center gap-1.5 ${d.status==="online"?"text-emerald-300":"text-slate-500"}`}>{d.status==="online"?<Wifi size={12}/>:<WifiOff size={12}/>} {d.status}</span></td><td className="text-slate-500">{d.last_seen_at?new Date(d.last_seen_at).toLocaleString():"Never"}</td></tr>)}</tbody></table></div>}
-    </section>
-  </div>;
+
+  const stations = stationsResult.data ?? [];
+  const devices = devicesResult.data ?? [];
+  const online = devices.filter((device) => device.status === "online").length;
+  const offline = devices.filter((device) => device.status === "offline").length;
+  const errors = devices.filter((device) => device.status === "error").length;
+  const maintenance = devices.filter((device) => device.status === "maintenance").length;
+  const queryErrors = [
+    stationsResult.error && "Observatory stations",
+    devicesResult.error && "Device inventory",
+  ].filter((value): value is string => Boolean(value));
+  const stationById = new Map(stations.map((station) => [station.id, station.name]));
+
+  return (
+    <main className="st-observatory-page">
+      <header className="st-observatory-hero">
+        <span className="st-observatory-eyebrow">SKYTRACE / OBSERVATION / INSTRUMENTATION</span>
+        <h1>Where science<br /><em>meets the sky.</em></h1>
+        <p>
+          Register the places where you observe, catalogue the equipment you
+          use and monitor each instrument's reported connection state.
+        </p>
+        <div className="st-observatory-hero__footer">
+          <span>OBSERVATORY NETWORK / EQUIPMENT REGISTER</span>
+          <span>NO SYNTHETIC DEVICE TELEMETRY</span>
+        </div>
+      </header>
+
+      {queryErrors.length > 0 && (
+        <p className="st-observatory-warning" role="status">
+          Some records could not be loaded: {queryErrors.join(", ")}.
+        </p>
+      )}
+
+      <section className="st-observatory-metrics">
+        <div><strong>{stations.length}</strong><span>OBSERVATORY SITES</span></div>
+        <div><strong>{devices.length}</strong><span>REGISTERED DEVICES</span></div>
+        <div><strong>{online}</strong><span>REPORTED ONLINE</span></div>
+        <div><strong>{offline + errors + maintenance}</strong><span>NOT ONLINE</span></div>
+      </section>
+
+      <section className="st-observatory-registrations">
+        <div>
+          <span className="st-observatory-eyebrow">01 / BUILD YOUR NETWORK</span>
+          <h2>Register a site.<br /><em>Bring in your instruments.</em></h2>
+          <p>Site registration records a location only. Device registration records equipment only; neither action establishes a live connection.</p>
+        </div>
+        <div className="st-observatory-forms">
+          <ObservatoryCreation />
+          <DeviceRegistration stations={stations.map((station) => ({ id: station.id, name: station.name }))} />
+        </div>
+      </section>
+
+      <section className="st-observatory-sites">
+        <div className="st-observatory-section-head">
+          <div>
+            <span className="st-observatory-eyebrow">02 / OBSERVING LOCATIONS</span>
+            <h2>Your observing <em>sites.</em></h2>
+          </div>
+          <MapPin size={24} strokeWidth={1.2} />
+        </div>
+
+        {stationsResult.error ? (
+          <p className="st-observatory-empty">Observatory records could not be retrieved. Check your database permissions and connection.</p>
+        ) : stations.length === 0 ? (
+          <p className="st-observatory-empty">No observing sites have been registered. Add a site above to begin organising physical observatory locations.</p>
+        ) : (
+          <div className="st-observatory-site-list">
+            {stations.map((station, index) => {
+              const stationDevices = devices.filter((device) => device.observatory_id === station.id);
+              return (
+                <article className="st-observatory-site-row" key={station.id}>
+                  <span className="st-observatory-site-row__index">{String(index + 1).padStart(2, "0")}</span>
+                  <div className="st-observatory-site-row__main">
+                    <h3>{station.name}</h3>
+                    <p>{station.location_name || "Location name not provided"}</p>
+                    {station.description && <small>{station.description}</small>}
+                    <div className="st-observatory-site-coordinates">
+                      <span>LAT {formatCoordinate(station.latitude)}</span>
+                      <span>LON {formatCoordinate(station.longitude)}</span>
+                      <span>{station.elevation_m === null ? "ELEVATION —" : "ELEVATION " + station.elevation_m + " M"}</span>
+                    </div>
+                  </div>
+                  <div className="st-observatory-site-row__devices">
+                    <strong>{stationDevices.length}</strong>
+                    <span>ASSIGNED DEVICES</span>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className="st-observatory-devices">
+        <div className="st-observatory-section-head">
+          <div>
+            <span className="st-observatory-eyebrow">03 / INSTRUMENT INVENTORY</span>
+            <h2>The equipment <em>register.</em></h2>
+            <p>Connection status is taken from stored device records and heartbeat timestamps.</p>
+          </div>
+          <Telescope size={25} strokeWidth={1.2} />
+        </div>
+
+        <div className="st-observatory-status-ribbon">
+          <div><i className="status-online" /><span>ONLINE</span><strong>{online}</strong></div>
+          <div><i className="status-offline" /><span>OFFLINE</span><strong>{offline}</strong></div>
+          <div><i className="status-error" /><span>ERROR</span><strong>{errors}</strong></div>
+          <div><i className="status-maintenance" /><span>MAINTENANCE</span><strong>{maintenance}</strong></div>
+        </div>
+
+        {devicesResult.error ? (
+          <p className="st-observatory-empty">Device inventory could not be retrieved. Check your database connection and row-level permissions.</p>
+        ) : devices.length === 0 ? (
+          <p className="st-observatory-empty">No instruments are registered yet. Register a telescope, camera, mount, controller or sensor above. Each new device begins offline.</p>
+        ) : (
+          <div className="st-observatory-device-list">
+            {devices.map((device) => (
+              <article className="st-observatory-device-row" key={device.id}>
+                <div className="st-observatory-device-icon"><RadioTower size={17} /></div>
+                <div className="st-observatory-device-main">
+                  <h3>{device.name}</h3>
+                  <p>{device.device_type.replaceAll("_", " ")} · {device.connection_type}</p>
+                  <small>{device.hardware_id || "Hardware ID not supplied"}{device.firmware_version ? " · FW " + device.firmware_version : ""}</small>
+                </div>
+                <div className="st-observatory-device-site">
+                  <span>ASSIGNED SITE</span>
+                  <strong>{device.observatory_id ? stationById.get(device.observatory_id) || "Station unavailable" : "Not assigned"}</strong>
+                </div>
+                <div className="st-observatory-device-state">
+                  <span className={"st-observatory-state st-observatory-state--" + device.status}>
+                    <i /> {device.status}
+                  </span>
+                  <small>{formatTime(device.last_seen_at)}</small>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div className="st-observatory-note">
+        <strong>INTEGRATION STATUS</strong>
+        <p>
+          This register does not configure an MQTT broker, ingest device
+          heartbeats or send commands to physical hardware. The status shown
+          here is the database record. A protected ingestion service and
+          instrument protocol must be connected before telemetry or remote
+          control can be considered operational.
+        </p>
+        <a href="/api/health" target="_blank" rel="noreferrer">Check database service health <ArrowUpRight size={13} /></a>
+      </div>
+    </main>
+  );
 }
-function Metric({label,value}:{label:string;value:number}){return <div className="metric-card p-5"><p className="text-[10px] text-slate-500">{label}</p><p className="mt-3 text-3xl text-white">{value}</p></div>}
-function Empty({text}:{text:string}){return <p className="mt-5 rounded-xl border border-dashed border-white/10 p-6 text-xs leading-6 text-slate-500">{text}</p>}
