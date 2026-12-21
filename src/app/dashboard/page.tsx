@@ -218,7 +218,7 @@ export default async function DashboardPage() {
             SKYTRACE / MISSION CONTROL
           </div>
 
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
+          <h1 className="editorial-heading mt-4 text-[var(--foreground)]">
             Observatory overview
           </h1>
 
@@ -260,14 +260,14 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <section className="grid grid-cols-2 gap-px border border-[var(--border)] bg-[var(--border)] xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-x-8 gap-y-7 border-y border-[var(--border)] bg-transparent py-6 xl:grid-cols-4">
         {metrics.map((metric) => {
           const Icon = metric.icon;
 
           return (
             <article
               key={metric.label}
-              className="min-w-0 bg-[var(--surface)] p-4 sm:p-5"
+              className="min-w-0 bg-transparent py-2"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="instrument-label">{metric.label}</span>
@@ -286,7 +286,7 @@ export default async function DashboardPage() {
         })}
       </section>
 
-      <section className="instrument-panel p-4 sm:p-5">
+      <section className="border-y border-[var(--border)] bg-transparent py-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="instrument-label">
@@ -317,7 +317,7 @@ export default async function DashboardPage() {
           ].map(([label, value, color]) => (
             <div
               key={String(label)}
-              className="border border-[var(--border)] bg-[var(--background)] p-3"
+              className="border-0 border-l border-[var(--border)] bg-transparent px-4 py-2"
             >
               <p className="instrument-label">{label}</p>
               <p className={`mt-2 text-2xl font-semibold ${color}`}>
@@ -412,7 +412,7 @@ export default async function DashboardPage() {
       <section className="grid gap-4 xl:grid-cols-[1.6fr_0.8fr]">
         <MissionControlCharts data={chartData} />
 
-        <section className="instrument-panel p-4 sm:p-5">
+        <section className="border-y border-[var(--border)] bg-transparent py-5">
           <div className="instrument-label">
             02 / Latest telemetry
           </div>
