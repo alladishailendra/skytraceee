@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import {
-  Activity, Aperture, Archive, ArrowRight, ArrowUpRight, BarChart3,
-  BrainCircuit, ChevronDown, Command, Compass, Database, FlaskConical,
+  Aperture, Archive, ArrowUpRight, BarChart3,
+  BrainCircuit, Command, Compass, Database, FlaskConical,
   FolderKanban, Image as ImageIcon, Menu, Search, Settings, Telescope,
   X,
 } from "lucide-react";
@@ -131,7 +131,7 @@ function CommandPalette({
     onClose();
   }
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setActiveIndex((index) => Math.min(index + 1, Math.max(matches.length - 1, 0)));
@@ -211,7 +211,7 @@ function AppShellContent({ children }: { children: ReactNode }) {
   const pageName = currentItem?.label ?? "Workspace";
 
   useEffect(() => {
-    closeSidebar();
+    setSidebarOpen(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -222,7 +222,7 @@ function AppShellContent({ children }: { children: ReactNode }) {
       }
       if (event.key === "Escape") {
         setCommandOpen(false);
-        closeSidebar();
+        setSidebarOpen(false);
       }
     }
     window.addEventListener("keydown", onKeyDown);
