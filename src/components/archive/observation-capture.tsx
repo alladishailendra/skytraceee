@@ -127,7 +127,6 @@ export function ObservationCapture() {
       if (authError || !user) throw new Error("Your session has expired. Sign in again.");
 
       if (kind === "image" && file) {
-        const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
         const safeName = sanitizeFileName(file.name);
         const dateFolder = new Date().toISOString().slice(0, 10);
         uploadedPath = user.id + "/" + dateFolder + "/" + crypto.randomUUID() + "-" + safeName;
@@ -173,11 +172,20 @@ export function ObservationCapture() {
       setIso("");
       setLatitude("");
       setLongitude("");
+      uploadedPath = null;
       setSuccess(kind === "image"
         ? "Observation saved. The original file is stored privately in your SKYTRACE account."
         : "Manual observation note saved privately to your SKYTRACE archive.");
       router.refresh();
     } catch (cause) {
+      if (uploadedPath) {
+        try {
+          const cleanup = createClient();
+          await cleanup.storage.from("skytrace-originals").remove([uploadedPath]);
+        } catch {
+          // Keep the original error visible; a private orphan can be removed later by account cleanup.
+        }
+      }
       const message = cause && typeof cause === "object" && "message" in cause
         ? String(cause.message)
         : cause instanceof Error ? cause.message : "The observation could not be saved.";
