@@ -56,16 +56,16 @@ export default function ExplorePage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1500px] space-y-8">
-      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#07101f] p-7 sm:p-11">
-        <div className="pointer-events-none absolute -right-16 -top-24 h-80 w-80 rounded-full bg-cyan-400/10 blur-3xl" />
+    <div className="mx-auto max-w-[1600px] space-y-9">
+      <section className="relative overflow-hidden border border-[var(--border)] bg-[linear-gradient(120deg,#101923_0%,#0a1018_54%,#10151d_100%)] p-7 sm:p-12">
+        <div className="pointer-events-none absolute -right-10 -top-20 h-80 w-80 rounded-full border border-[rgba(142,184,200,.12)]" /><div className="pointer-events-none absolute right-10 top-10 h-56 w-56 rounded-full border border-[rgba(201,164,119,.08)]" />
         <div className="relative max-w-4xl">
-          <div className="flex items-center gap-2 text-[10px] tracking-[0.22em] text-cyan-200"><Orbit size={15}/> NASA-POWERED SKY DISCOVERY</div>
-          <h1 className="mt-5 text-4xl font-light tracking-tight text-white sm:text-6xl">Explore the sky</h1>
+          <div className="flex items-center gap-2 text-[10px] tracking-[0.22em] text-[var(--amber)]"><Orbit size={15}/> NASA ARCHIVE / CELESTIAL DISCOVERY</div>
+          <h1 className="mt-5 editorial-heading font-medium text-white">Explore the sky</h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400">Discover real astronomical imagery and mission records from NASA. Search the archive, open an individual record, and explore its original description and source information.</p>
           <form onSubmit={search} className="mt-8 flex max-w-2xl flex-col gap-2 sm:flex-row">
-            <div className="flex flex-1 items-center gap-3 rounded-xl border border-white/10 bg-black/30 px-4">
-              <Search size={17} className="text-cyan-200"/>
+            <div className="flex flex-1 items-center gap-3 border border-[var(--border-strong)] bg-black/30 px-4">
+              <Search size={17} className="text-[var(--amber)]"/>
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search galaxies, nebulae, stars, missions..." className="h-12 w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-600"/>
             </div>
             <button className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-cyan-200 px-6 text-sm font-semibold text-slate-950 transition hover:bg-cyan-100"><Search size={15}/> Search NASA</button>
