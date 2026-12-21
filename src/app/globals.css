@@ -18,8 +18,8 @@
   --amber: #c9a477;
   --green: #83ad98;
   --red: #d7837d;
-  --font-body: var(--font-inter), Inter, sans-serif;
-  --font-display: var(--font-space), "Space Grotesk", sans-serif;
+  --font-body: var(--font-dm-sans), "DM Sans", sans-serif;
+  --font-display: var(--font-instrument-serif), "Instrument Serif", Georgia, serif;
   --font-instrument: var(--font-mono), monospace;
 }
 
@@ -1233,7 +1233,7 @@ body { background: #f5f4f0; color: #20262b; }
   --st-navy-deep: #08141e;
   --st-blue: #89b8cc;
   --st-copper: #b08b62;
-  --st-serif: Georgia, "Times New Roman", serif;
+  --st-serif: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
 }
 .st-app-shell {
   min-height: 100vh;
