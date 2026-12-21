@@ -209,375 +209,89 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1700px] space-y-6">
-
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
-        <div>
-          <div className="instrument-label flex items-center gap-2">
-            <span className="h-1.5 w-1.5 bg-[var(--amber)]" />
-            SKYTRACE / MISSION CONTROL
-          </div>
-
-          <h1 className="editorial-heading mt-4 text-[var(--foreground)]">
-            Observatory overview
-          </h1>
-
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-            Research operations, observation activity, instrument
-            connectivity and environmental telemetry.
+    <div className="mission-page mx-auto max-w-[1680px]">
+      <section className="mission-hero">
+        <div className="mission-hero__copy">
+          <p className="eyebrow"><span className="eyebrow__mark" /> SKYTRACE / OBSERVATORY NETWORK</p>
+          <p className="mission-hero__index">MISSION CONTROL <span>—</span> 01</p>
+          <h1>Observe beyond<br/><em>the ordinary.</em></h1>
+          <p className="mission-hero__intro">
+            One workspace for astronomical observations, instrument operations and scientific discovery.
           </p>
+          <div className="mission-hero__actions">
+            <Link href="/explore" className="editorial-link editorial-link--primary">Explore the sky <ArrowUpRight size={16}/></Link>
+            <Link href="/research/observatory" className="editorial-link">Open observatory <ArrowUpRight size={16}/></Link>
+          </div>
         </div>
-
-        <div className="flex items-center gap-2 border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
-          <span className={`h-2 w-2 rounded-full ${
-            devicesResult.error
-              ? "bg-red-400"
-              : online > 0
-                ? "bg-[var(--green)]"
-                : "bg-[var(--amber)]"
-          }`} />
-
-          <span className="text-[10px] tracking-wider text-[var(--muted)]">
-            {devicesResult.error
-              ? "DEVICE INVENTORY UNAVAILABLE"
-              : online > 0
-                ? `${online} DEVICE(S) ONLINE`
-                : "NO DEVICE REPORTING ONLINE"}
-          </span>
+        <div className="mission-hero__art" aria-label="Abstract orbital illustration">
+          <div className="planet planet--main"><span /></div>
+          <div className="planet planet--small" />
+          <div className="orbit orbit--one" />
+          <div className="orbit orbit--two" />
+          <div className="orbit orbit--three" />
+          <span className="mission-hero__art-label">SKYTRACE<br/>DEEP FIELD / 001</span>
+          <span className="mission-hero__art-coordinate">RA 05h 34m · DEC +22° 01′</span>
         </div>
-      </header>
+        <div className="mission-hero__foot">
+          <span>ASTRONOMY · INSTRUMENTATION · RESEARCH</span>
+          <span className="mission-status"><i className={online > 0 ? "is-online" : ""}/>{devicesResult.error ? "DEVICE DATA UNAVAILABLE" : online > 0 ? `${online} INSTRUMENTS REPORTING ONLINE` : "AWAITING INSTRUMENT TELEMETRY"}</span>
+        </div>
+      </section>
 
       {queryErrors.length > 0 && (
-        <section className="border border-red-500/30 bg-red-500/5 p-4">
-          <div className="flex items-center gap-2 text-sm text-red-300">
-            <AlertTriangle size={16} />
-            Some database information could not be loaded.
-          </div>
-          <p className="mt-2 text-xs leading-5 text-[var(--muted)]">
-            Unavailable sections: {queryErrors.join(", ")}.
-            Check the Supabase query permissions and server logs.
-          </p>
-        </section>
+        <section className="inline-alert"><AlertTriangle size={16}/><span>Some database information could not be loaded: {queryErrors.join(", ")}.</span></section>
       )}
 
-      <section className="grid grid-cols-2 gap-x-8 gap-y-7 border-y border-[var(--border)] bg-transparent py-6 xl:grid-cols-4">
-        {metrics.map((metric) => {
-          const Icon = metric.icon;
-
-          return (
-            <article
-              key={metric.label}
-              className="min-w-0 bg-transparent py-2"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="instrument-label">{metric.label}</span>
-                <Icon size={16} className="shrink-0 text-[var(--amber)]" />
-              </div>
-
-              <div className="mt-4 text-3xl font-semibold tabular-nums text-[var(--foreground)]">
-                {metric.value}
-              </div>
-
-              <p className="mt-2 text-[10px] text-[var(--muted)]">
-                {metric.detail}
-              </p>
-            </article>
-          );
-        })}
-      </section>
-
-      <section className="border-y border-[var(--border)] bg-transparent py-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <div className="instrument-label">
-              01 / Instrument network
-            </div>
-            <h2 className="mt-2 text-base text-[var(--foreground)]">
-              Observatory device status
-            </h2>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              Device inventory and latest recorded heartbeat.
-            </p>
-          </div>
-
-          <Link
-            href="/research/observatory"
-            className="flex items-center gap-2 text-xs text-[var(--amber)] hover:underline"
-          >
-            Manage instruments <ArrowUpRight size={14} />
-          </Link>
+      <section className="overview-strip" aria-label="Platform overview">
+        <div className="overview-strip__heading">
+          <span className="eyebrow">THE OBSERVATORY AT A GLANCE</span>
+          <span className="overview-strip__period">DATABASE TOTALS · LAST 14 DAYS WHERE NOTED</span>
         </div>
-
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[
-            ["ONLINE", online, "text-[var(--green)]"],
-            ["OFFLINE", offline, "text-[var(--muted)]"],
-            ["ERROR", errors, "text-red-400"],
-            ["MAINTENANCE", maintenance, "text-[var(--amber)]"],
-          ].map(([label, value, color]) => (
-            <div
-              key={String(label)}
-              className="border-0 border-l border-[var(--border)] bg-transparent px-4 py-2"
-            >
-              <p className="instrument-label">{label}</p>
-              <p className={`mt-2 text-2xl font-semibold ${color}`}>
-                {value}
-              </p>
-            </div>
+        <div className="overview-stats">
+          {metrics.map((metric, index) => (
+            <article className="overview-stat" key={metric.label}>
+              <span className="overview-stat__number">{metric.value}</span>
+              <span className="overview-stat__label">{metric.label}</span>
+              <span className="overview-stat__detail">{metric.detail}</span>
+              <span className="overview-stat__index">0{index + 1}</span>
+            </article>
           ))}
         </div>
+      </section>
 
-        {devicesResult.error ? (
-          <div className="mt-4 border border-dashed border-red-500/30 p-6 text-center text-xs text-[var(--muted)]">
-            Device inventory could not be retrieved.
-          </div>
-        ) : devices.length === 0 ? (
-          <div className="mt-4 border border-dashed border-[var(--border)] p-8 text-center">
-            <Radio size={22} className="mx-auto text-[var(--muted)]" />
-            <p className="mt-3 text-sm text-[var(--foreground)]">
-              No instruments registered
-            </p>
-            <p className="mt-2 text-xs text-[var(--muted)]">
-              Register an observatory device to begin monitoring its
-              connection and telemetry.
-            </p>
-          </div>
-        ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[650px] text-left text-xs">
-              <thead className="border-y border-[var(--border)] text-[9px] tracking-wider text-[var(--muted)]">
-                <tr>
-                  <th className="py-3 pr-4 font-medium">INSTRUMENT</th>
-                  <th className="py-3 pr-4 font-medium">TYPE</th>
-                  <th className="py-3 pr-4 font-medium">CONNECTION</th>
-                  <th className="py-3 pr-4 font-medium">STATUS</th>
-                  <th className="py-3 font-medium">LAST HEARTBEAT</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {devices.map((device) => (
-                  <tr
-                    key={device.id}
-                    className="border-b border-[var(--border)] last:border-0"
-                  >
-                    <td className="py-4 pr-4">
-                      <p className="text-[var(--foreground)]">
-                        {device.name}
-                      </p>
-                      <p className="mt-1 text-[10px] text-[var(--muted)]">
-                        {device.hardware_id || "Hardware ID unavailable"}
-                      </p>
-                    </td>
-
-                    <td className="pr-4 text-[var(--muted)]">
-                      {device.device_type}
-                    </td>
-
-                    <td className="pr-4 text-[var(--muted)]">
-                      {device.connection_type}
-                    </td>
-
-                    <td className="pr-4">
-                      <span className={`inline-flex items-center gap-1.5 ${
-                        device.status === "online"
-                          ? "text-[var(--green)]"
-                          : device.status === "error"
-                            ? "text-red-400"
-                            : "text-[var(--muted)]"
-                      }`}>
-                        {device.status === "online"
-                          ? <Wifi size={12} />
-                          : <WifiOff size={12} />}
-                        {device.status}
-                      </span>
-                    </td>
-
-                    <td className="text-[var(--muted)]">
-                      {formatTime(device.last_seen_at)}
-                      {device.firmware_version && (
-                        <p className="mt-1 text-[10px]">
-                          Firmware {device.firmware_version}
-                        </p>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      <section className="mission-section">
+        <div className="mission-section__intro">
+          <div><p className="eyebrow">01 / INSTRUMENTATION</p><h2>Observatory network</h2><p>Hardware registered with SKYTRACE and its latest reported state.</p></div>
+          <Link href="/research/observatory" className="editorial-link">Manage instruments <ArrowUpRight size={15}/></Link>
+        </div>
+        <div className="network-summary">
+          <div><strong>{online}</strong><span>Online</span></div>
+          <div><strong>{offline}</strong><span>Offline</span></div>
+          <div><strong>{errors}</strong><span>Errors</span></div>
+          <div><strong>{maintenance}</strong><span>Maintenance</span></div>
+          <p>{devicesResult.error ? "Device inventory could not be retrieved." : devices.length === 0 ? "No instruments have been registered yet. Add an observatory device to begin tracking connectivity and telemetry." : `${devices.length} registered instruments · ${online} currently online`}</p>
+        </div>
+        {devices.length > 0 && !devicesResult.error && (
+          <div className="editorial-table-wrap"><table className="editorial-table"><thead><tr><th>Instrument</th><th>Type</th><th>Connection</th><th>Status</th><th>Last heartbeat</th></tr></thead><tbody>{devices.map(device => <tr key={device.id}><td><strong>{device.name}</strong><small>{device.hardware_id || "Hardware ID unavailable"}</small></td><td>{device.device_type}</td><td>{device.connection_type}</td><td><span className={`device-state device-state--${device.status}`}>{device.status}</span></td><td>{formatTime(device.last_seen_at)}</td></tr>)}</tbody></table></div>
         )}
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-[1.6fr_0.8fr]">
-        <MissionControlCharts data={chartData} />
-
-        <section className="border-y border-[var(--border)] bg-transparent py-5">
-          <div className="instrument-label">
-            02 / Latest telemetry
-          </div>
-
-          <h2 className="mt-2 text-base text-[var(--foreground)]">
-            Environmental readings
-          </h2>
-
-          {sensorsResult.error ? (
-            <p className="mt-5 text-xs text-red-300">
-              Telemetry query unavailable.
-            </p>
-          ) : !latestReading ? (
-            <div className="mt-5 border border-dashed border-[var(--border)] p-6 text-center">
-              <Gauge size={22} className="mx-auto text-[var(--muted)]" />
-              <p className="mt-3 text-xs text-[var(--muted)]">
-                No sensor readings have been recorded yet.
-              </p>
-            </div>
-          ) : (
-            <>
-              <p className="mt-2 text-[10px] text-[var(--muted)]">
-                Recorded {formatTime(latestReading.recorded_at)}
-              </p>
-
-              <div className="mt-5 space-y-0">
-                {[
-                  ["Temperature", latestReading.temperature_c, "°C"],
-                  ["Humidity", latestReading.humidity_percent, "%"],
-                  ["Pressure", latestReading.pressure_hpa, "hPa"],
-                ].map(([label, value, unit]) => (
-                  <div
-                    key={String(label)}
-                    className="flex items-center justify-between border-t border-[var(--border)] py-4"
-                  >
-                    <span className="text-xs text-[var(--muted)]">
-                      {label}
-                    </span>
-                    <span className="text-sm tabular-nums text-[var(--foreground)]">
-                      {value === null
-                        ? "—"
-                        : `${Number(value).toFixed(1)} ${unit}`}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
-          <p className="mt-4 text-[10px] leading-5 text-[var(--muted)]">
-            Values are the latest stored database readings, not a
-            continuous live stream.
-          </p>
-        </section>
+      <section className="analysis-band">
+        <div className="analysis-band__chart"><div className="mission-section__intro"><div><p className="eyebrow">02 / SCIENTIFIC ACTIVITY</p><h2>Research, in motion.</h2><p>Observation uploads and analysis jobs recorded over the last two weeks.</p></div><Link href="/analytics" className="editorial-link">Full analysis <ArrowUpRight size={15}/></Link></div><MissionControlCharts data={chartData}/></div>
+        <aside className="telemetry-note"><p className="eyebrow">03 / ENVIRONMENT</p><h3>Latest telemetry</h3>{sensorsResult.error ? <p>Sensor data is currently unavailable.</p> : !latestReading ? <p className="telemetry-note__empty">No sensor readings have been recorded. Environmental values will appear here when an instrument reports them.</p> : <><p className="telemetry-note__time">Recorded {formatTime(latestReading.recorded_at)}</p>{[["Temperature",latestReading.temperature_c,"°C"],["Humidity",latestReading.humidity_percent,"%"],["Pressure",latestReading.pressure_hpa,"hPa"]].map(([label,value,unit])=><div className="telemetry-reading" key={String(label)}><span>{label}</span><strong>{value === null ? "—" : `${Number(value).toFixed(1)} ${unit}`}</strong></div>)}</>}<small>Stored readings only · not a continuous live stream</small></aside>
       </section>
 
-      <section className="instrument-panel p-4 sm:p-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <div className="instrument-label">
-              03 / Observation log
-            </div>
-            <h2 className="mt-2 text-base text-[var(--foreground)]">
-              Recent observation records
-            </h2>
-          </div>
-
-          <Link
-            href="/archive"
-            className="text-[10px] text-[var(--amber)] hover:underline"
-          >
-            Open archive →
-          </Link>
-        </div>
-
-        {activityResult.error ? (
-          <p className="mt-5 text-xs text-red-300">
-            Observation activity could not be loaded.
-          </p>
-        ) : recentObservations.length > 0 ? (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[500px] text-left text-xs">
-              <thead className="border-y border-[var(--border)] text-[9px] tracking-wider text-[var(--muted)]">
-                <tr>
-                  <th className="py-3 pr-4 font-medium">RECORD TYPE</th>
-                  <th className="py-3 pr-4 font-medium">UPLOADED</th>
-                  <th className="py-3 font-medium">SOURCE</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentObservations.map((record, index) => (
-                  <tr
-                    key={`${record.uploaded_at}-${index}`}
-                    className="border-b border-[var(--border)] last:border-0"
-                  >
-                    <td className="py-3 pr-4 text-[var(--foreground)]">
-                      {record.observation_type || "Unspecified"}
-                    </td>
-                    <td className="py-3 pr-4 text-[var(--muted)]">
-                      {formatTime(record.uploaded_at)}
-                    </td>
-                    <td className="text-[var(--muted)]">
-                      SKYTRACE database
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="mt-4 border border-dashed border-[var(--border)] p-8 text-center text-xs leading-6 text-[var(--muted)]">
-            No observation records are available in this period.
-          </div>
-        )}
+      <section className="mission-section observations-section">
+        <div className="mission-section__intro"><div><p className="eyebrow">04 / OBSERVATION LOG</p><h2>Recent observations</h2><p>Latest records available in the SKYTRACE database.</p></div><Link href="/archive" className="editorial-link">Browse archive <ArrowUpRight size={15}/></Link></div>
+        {recentObservations.length ? <div className="editorial-table-wrap"><table className="editorial-table"><thead><tr><th>Record type</th><th>Uploaded</th><th>Source</th></tr></thead><tbody>{recentObservations.map((record,index)=><tr key={`${record.uploaded_at}-${index}`}><td><strong>{record.observation_type || "Unspecified"}</strong></td><td>{formatTime(record.uploaded_at)}</td><td>SKYTRACE database</td></tr>)}</tbody></table></div> : <p className="empty-editorial">No observation records are available in this period. New records will appear here after they are uploaded.</p>}
       </section>
 
-      <section>
-        <div className="mb-3">
-          <div className="instrument-label">
-            04 / Platform modules
-          </div>
-          <h2 className="mt-2 text-base text-[var(--foreground)]">
-            Research workspaces
-          </h2>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {modules.map((module) => {
-            const Icon = module.icon;
-
-            return (
-              <Link
-                key={module.href}
-                href={module.href}
-                className="instrument-panel group p-4 transition hover:border-[var(--amber)]"
-              >
-                <div className="flex items-center justify-between">
-                  <Icon size={19} className="text-[var(--amber)]" />
-                  <ArrowUpRight
-                    size={15}
-                    className="text-[var(--muted)] transition group-hover:text-[var(--amber)]"
-                  />
-                </div>
-
-                <div className="mt-5 instrument-label">
-                  {module.code}
-                </div>
-
-                <h3 className="mt-2 text-sm font-semibold text-[var(--foreground)]">
-                  {module.title}
-                </h3>
-
-                <p className="mt-2 min-h-10 text-xs leading-5 text-[var(--muted)]">
-                  {module.description}
-                </p>
-              </Link>
-            );
-          })}
-        </div>
+      <section className="workspace-links">
+        <div><p className="eyebrow">05 / RESEARCH WORKSPACES</p><h2>Go deeper.</h2></div>
+        {modules.map((module,index)=>{const Icon=module.icon;return <Link key={module.href} href={module.href} className="workspace-link"><span className="workspace-link__index">0{index+1}</span><Icon size={19}/><span><strong>{module.title}</strong><small>{module.description}</small></span><ArrowUpRight size={16}/></Link>})}
       </section>
-
-      <footer className="flex flex-wrap justify-between gap-2 border-t border-[var(--border)] pt-3 text-[9px] text-[var(--muted)]">
-        <span>SKYTRACE / MISSION CONTROL</span>
-        <span>Authenticated Supabase records</span>
-      </footer>
+      <p className="mission-footnote">Reporting reflects records currently stored in your SKYTRACE database. No measurements or instrument states are simulated.</p>
     </div>
   );
+
 }
