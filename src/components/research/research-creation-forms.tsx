@@ -672,3 +672,136 @@ export function DatasetObservationManager({
     </section>
   );
 }
+
+
+export type ExperimentDatasetOption = {
+  id: string;
+  name: string;
+};
+
+export function MlExperimentCreation({
+  datasets,
+}: {
+  datasets: ExperimentDatasetOption[];
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [objective, setObjective] = useState("");
+  const [taskType, setTaskType] = useState("classification");
+  const [framework, setFramework] = useState("pytorch");
+  const [datasetId, setDatasetId] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+    if (!name.trim()) {
+      setError("Give this experiment a name.");
+      return;
+    }
+    if (!objective.trim()) {
+      setError("Describe the research objective before registering the experiment.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const supabase = createClient();
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error("Your session has expired. Sign in again.");
+
+      const { error: insertError } = await supabase.from("ml_experiments").insert({
+        owner_id: user.id,
+        name: name.trim(),
+        description: objective.trim(),
+        task_type: taskType,
+        framework,
+        dataset_id: datasetId || null,
+        status: "created",
+        configuration: {
+          objective: objective.trim(),
+          registration_stage: "research_design",
+        },
+      });
+      if (insertError) throw insertError;
+
+      setName("");
+      setObjective("");
+      setTaskType("classification");
+      setFramework("pytorch");
+      setDatasetId("");
+      setSuccess("Experiment design registered. No training job has been started.");
+      router.refresh();
+    } catch (cause) {
+      const message = cause && typeof cause === "object" && "message" in cause
+        ? String(cause.message)
+        : cause instanceof Error ? cause.message : "The experiment could not be registered.";
+      setError(message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="st-creation st-ml-creation">
+      <div className="st-creation__intro">
+        <span className="st-creation__icon"><FlaskConical size={17} strokeWidth={1.6} /></span>
+        <div className="st-creation__copy">
+          <span>MACHINE LEARNING / RESEARCH DESIGN</span>
+          <h3>Register an experiment design</h3>
+          <p>Record the task, objective, framework and intended dataset before a training pipeline is connected.</p>
+        </div>
+        <button type="button" className="st-creation__toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
+          {open ? "Close" : "New experiment"}
+          {open ? <ChevronDown className="is-open" size={15} /> : <Plus size={15} />}
+        </button>
+      </div>
+
+      {open && (
+        <form onSubmit={submit} className="st-creation__body st-creation-form">
+          <div className="st-creation-grid">
+            <Field label="EXPERIMENT NAME">
+              <input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required placeholder="e.g. Galaxy morphology classification" />
+            </Field>
+            <Field label="TASK TYPE">
+              <select value={taskType} onChange={(event) => setTaskType(event.target.value)}>
+                <option value="classification">Classification</option>
+                <option value="object_detection">Object detection</option>
+                <option value="segmentation">Segmentation</option>
+                <option value="regression">Regression</option>
+                <option value="anomaly_detection">Anomaly detection</option>
+                <option value="other">Other / exploratory</option>
+              </select>
+            </Field>
+            <Field label="FRAMEWORK">
+              <select value={framework} onChange={(event) => setFramework(event.target.value)}>
+                <option value="pytorch">PyTorch</option>
+                <option value="tensorflow">TensorFlow</option>
+                <option value="scikit-learn">scikit-learn</option>
+                <option value="other">Other / undecided</option>
+              </select>
+            </Field>
+            <Field label="SOURCE DATASET">
+              <select value={datasetId} onChange={(event) => setDatasetId(event.target.value)}>
+                <option value="">Not selected yet</option>
+                {datasets.map((dataset) => <option key={dataset.id} value={dataset.id}>{dataset.name}</option>)}
+              </select>
+            </Field>
+          </div>
+          <Field label="RESEARCH OBJECTIVE" hint="State what the model should investigate and what evidence would support the result.">
+            <textarea value={objective} onChange={(event) => setObjective(event.target.value)} maxLength={4000} rows={4} required placeholder="Describe the scientific question, target labels or measurements, intended evaluation and known limitations." />
+          </Field>
+          <p className="st-ml-creation-note">This creates a research-design record with status “created”. It does not start training, generate metrics, or register a model artifact.</p>
+          <div className="st-creation-actions">
+            <FormNotice error={error} success={success} />
+            <SaveButton saving={saving} label="Register experiment design" />
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
