@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { LucideIcon } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -24,7 +25,7 @@ function CreationFrame({
   eyebrow: string;
   title: string;
   description: string;
-  icon: typeof Database;
+  icon: LucideIcon;
   buttonLabel: string;
   open: boolean;
   setOpen: (value: boolean) => void;
