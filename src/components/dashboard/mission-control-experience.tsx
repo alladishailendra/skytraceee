@@ -37,6 +37,7 @@ type SensorRecord = {
 
 type ObservationRecord = {
   id: string;
+  title: string;
   uploaded_at: string | null;
   observation_type: string | null;
 };
@@ -493,7 +494,7 @@ export function MissionControlExperience(data: DashboardData) {
               data.recentObservations.map((record, index) => (
                 <div className="st-observation-row" key={record.id}>
                   <span className="st-observation-row__index">0{index + 1}</span>
-                  <span className="st-observation-row__type">{record.observation_type || "Unclassified observation"}</span>
+                  <span className="st-observation-row__type"><strong>{record.title}</strong><small>{record.observation_type || "Unclassified observation"}</small></span>
                   <span className="st-observation-row__date">{formatTime(record.uploaded_at)}</span>
                 </div>
               ))
