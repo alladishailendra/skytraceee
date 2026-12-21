@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
+import type { ReactNode } from "react";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Aperture, Compass,
-  Database, Image as ImageIcon, Radio, Telescope,
+  Database, Image as ImageIcon,
 } from "lucide-react";
 import { GaiaFieldPlot } from "@/components/dashboard/gaia-field-plot";
 
@@ -63,7 +64,7 @@ function Reveal({
   delay = 0,
   className,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   delay?: number;
   className?: string;
 }) {
