@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
 import {
-  Activity, AlertCircle, Aperture, Check, FileImage, Info,
+  Activity, AlertCircle, Aperture, Check, Info,
   LoaderCircle, RotateCcw, ScanSearch, SlidersHorizontal, Upload,
 } from "lucide-react";
 import {
