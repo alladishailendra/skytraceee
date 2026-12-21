@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Crosshair, LoaderCircle, RefreshCw } from "lucide-react";
 
@@ -56,7 +56,7 @@ export function GaiaFieldPlot() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -80,9 +80,9 @@ export function GaiaFieldPlot() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   const stars = result?.stars ?? [];
   const magnitudes = stars.map((star) => star.gMagnitude).filter((value): value is number => value !== null);
@@ -135,7 +135,7 @@ export function GaiaFieldPlot() {
             <span className="st-gaia-map__axis st-gaia-map__axis--top">DECLINATION ↑</span>
             <span className="st-gaia-map__axis st-gaia-map__axis--bottom">RIGHT ASCENSION →</span>
             <span className="st-gaia-map__coordinate st-gaia-map__coordinate--tl">+41° 16′ 09″</span>
-            <span className="st-gaia-map__coordinate st-gaia-map__coordinate--br">10h 41m 02s</span>
+            <span className="st-gaia-map__coordinate st-gaia-map__coordinate--br">00h 42m 44s</span>
             <span className="st-gaia-map__reticle st-gaia-map__reticle--outer" />
             <span className="st-gaia-map__reticle st-gaia-map__reticle--inner" />
             <span className="st-gaia-map__cross st-gaia-map__cross--h" />
@@ -160,7 +160,7 @@ export function GaiaFieldPlot() {
             )}
           </div>
           <div className="st-gaia-map-legend">
-            <span><i className="st-gaia-legend-dot st-gaia-legend-dot--blue" /> BLUE BP−RP</span>
+            <span><i className="st-gaia-legend-dot st-gaia-legend-dot--blue" /> LOW BP−RP</span>
             <span><i className="st-gaia-legend-dot st-gaia-legend-dot--white" /> INTERMEDIATE</span>
             <span><i className="st-gaia-legend-dot st-gaia-legend-dot--amber" /> REDDER BP−RP</span>
             <span>SYMBOL SIZE / G MAGNITUDE</span>
