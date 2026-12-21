@@ -1200,3 +1200,21 @@ body { background: #f5f4f0; color: #20262b; }
   .st-hero__image, .st-hero__orbital, .st-live-mark { animation: none !important; }
   .st-discovery__image, .st-pathway, .st-network__toggle svg { transition: none !important; }
 }
+
+.st-observation-row__type {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.st-observation-row__type strong {
+  color: #2c3b44;
+  font-size: 11px;
+  font-weight: 600;
+}
+.st-observation-row__type small {
+  color: #8d989e;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
