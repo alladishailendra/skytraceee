@@ -1,17 +1,97 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { Database, ImagePlus } from "lucide-react";
+import { ArrowUpRight, Database, ImagePlus } from "lucide-react";
+import { DatasetCreation } from "@/components/research/research-creation-forms";
 
 export default async function DatasetsPage() {
+  await connection();
   const supabase = await createClient();
-  const { data, error } = await supabase.from("datasets").select("id,name,description,dataset_type,observation_count,visibility,created_at,updated_at").order("updated_at",{ascending:false}).limit(100);
-  const datasets = data || [];
-  return <div className="mx-auto max-w-[1600px] space-y-8">
-    <header className="flex flex-wrap items-end justify-between gap-4"><div><p className="section-kicker">RESEARCH / DATA MANAGEMENT</p><h1 className="editorial-heading mt-4 text-white">Scientific datasets</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400">A catalogue of your research collections, their data types, observation counts and visibility. This page lists saved database records, not example datasets.</p></div><Link href="/image-analysis" className="inline-flex items-center gap-2 border border-[var(--border-strong)] px-4 py-3 text-xs text-[var(--amber)]"><ImagePlus size={14}/> Analyse an image</Link></header>
-    <div className="grid gap-3 sm:grid-cols-3"><Metric label="Collections" value={datasets.length}/><Metric label="Observation entries" value={datasets.reduce((sum,d)=>sum+(d.observation_count||0),0)}/><Metric label="Private collections" value={datasets.filter(d=>d.visibility==="private").length}/></div>
-    <section className="instrument-panel p-5"><div className="flex items-center gap-3"><Database className="text-[var(--amber)]"/><div><h2 className="text-base text-white">Dataset registry</h2><p className="text-xs text-slate-500">Recently updated collections</p></div></div>
-      {error ? <p className="mt-5 text-xs text-rose-200">Dataset records could not be loaded. Check database permissions and connection.</p> : !datasets.length ? <p className="mt-5 rounded-xl border border-dashed border-white/10 p-6 text-xs leading-6 text-slate-500">No datasets have been created yet. Uploads and observations are not automatically treated as curated research datasets.</p> : <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead className="text-[9px] uppercase tracking-wider text-slate-600"><tr><th className="py-3">Dataset</th><th>Type</th><th>Observations</th><th>Visibility</th><th>Updated</th></tr></thead><tbody>{datasets.map(d=><tr key={d.id} className="border-t border-white/[0.06]"><td className="py-4"><p className="text-sm text-slate-200">{d.name}</p><p className="mt-1 max-w-md truncate text-[10px] text-slate-600">{d.description || "No description"}</p></td><td className="text-slate-400">{d.dataset_type}</td><td className="text-slate-300">{d.observation_count}</td><td className="text-slate-400">{d.visibility}</td><td className="text-slate-500">{new Date(d.updated_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>}
-    </section>
-  </div>;
+  const { data, error } = await supabase
+    .from("datasets")
+    .select("id,name,description,dataset_type,observation_count,visibility,created_at,updated_at")
+    .order("updated_at", { ascending: false })
+    .limit(100);
+
+  const datasets = data ?? [];
+  const totalObservations = datasets.reduce((sum, dataset) => sum + (dataset.observation_count || 0), 0);
+  const privateCount = datasets.filter((dataset) => dataset.visibility === "private").length;
+  const publicCount = datasets.filter((dataset) => dataset.visibility === "public").length;
+
+  return (
+    <main className="st-research-page">
+      <header className="st-research-hero">
+        <span className="st-research-eyebrow">SKYTRACE / RESEARCH / DATA MANAGEMENT</span>
+        <h1>Keep the evidence.<br /><em>Build the record.</em></h1>
+        <p>
+          Scientific datasets turn individual observations into structured
+          material for comparison, analysis and reproducible research.
+        </p>
+        <div className="st-research-hero__footer">
+          <span>DATASET REGISTRY / ACCOUNT-SCOPED RECORDS</span>
+          <span>{datasets.length} COLLECTIONS IN VIEW</span>
+        </div>
+      </header>
+
+      <section className="st-research-metrics">
+        <div><strong>{datasets.length}</strong><span>COLLECTIONS</span></div>
+        <div><strong>{totalObservations}</strong><span>OBSERVATION ENTRIES</span></div>
+        <div><strong>{privateCount}</strong><span>PRIVATE</span></div>
+        <div><strong>{publicCount}</strong><span>PUBLIC</span></div>
+      </section>
+
+      <DatasetCreation />
+
+      <section className="st-research-register">
+        <div className="st-research-register__heading">
+          <div>
+            <span className="st-research-eyebrow">01 / CURATED RESEARCH MATERIAL</span>
+            <h2>Dataset <em>registry.</em></h2>
+            <p>Collections stored in the SKYTRACE database. Creating a dataset does not automatically add observations or upload files.</p>
+          </div>
+          <Database size={25} strokeWidth={1.2} />
+        </div>
+
+        {error ? (
+          <p className="st-research-empty">Dataset records could not be loaded. Check the database connection and account permissions.</p>
+        ) : datasets.length === 0 ? (
+          <div className="st-research-empty">
+            <span>NO DATASETS HAVE BEEN CREATED</span>
+            <p>Create a collection with a clear scientific purpose. You can then use it to organise related observations and research material.</p>
+            <Link href="/archive" className="st-research-inline-link">Review observation archive <ArrowUpRight size={14} /></Link>
+          </div>
+        ) : (
+          <div className="st-dataset-list">
+            {datasets.map((dataset, index) => (
+              <article className="st-dataset-row" key={dataset.id}>
+                <span className="st-dataset-row__index">{String(index + 1).padStart(2, "0")}</span>
+                <div className="st-dataset-row__main">
+                  <div className="st-dataset-row__title">
+                    <h3>{dataset.name}</h3>
+                    <span className={"st-dataset-visibility st-dataset-visibility--" + dataset.visibility}>{dataset.visibility}</span>
+                  </div>
+                  <p>{dataset.description || "No dataset description has been added."}</p>
+                  <div className="st-dataset-row__meta">
+                    <span>{dataset.dataset_type.replaceAll("_", " ").toUpperCase()}</span>
+                    <span>{dataset.observation_count} OBSERVATION ENTRIES</span>
+                    <span>UPDATED {new Date(dataset.updated_at).toLocaleDateString()}</span>
+                  </div>
+                </div>
+                <div className="st-dataset-row__count">
+                  <strong>{dataset.observation_count}</strong>
+                  <small>RECORDS</small>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div className="st-dataset-next-step">
+        <div><ImagePlus size={19} /><span><strong>Have an image to inspect?</strong><small>Open the local image workbench to examine pixel structure and bright-region candidates.</small></span></div>
+        <Link href="/image-analysis">Open image workbench <ArrowUpRight size={14} /></Link>
+      </div>
+      <p className="st-research-disclaimer">Counts reflect dataset records and their stored observation_count field. SKYTRACE does not infer dataset membership from uploads or simulate missing entries.</p>
+    </main>
+  );
 }
-function Metric({label,value}:{label:string;value:number}){return <div className="metric-card p-5"><p className="text-[10px] text-slate-500">{label}</p><p className="mt-3 text-3xl text-white">{value}</p></div>}
