@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
 import {
-  Activity, AlertCircle, Aperture, Check, FileImage, ImagePlus,
+  Activity, AlertCircle, Aperture, Check,
   LoaderCircle, RotateCcw, ScanSearch, SlidersHorizontal, Upload,
 } from "lucide-react";
 
@@ -76,12 +76,18 @@ export default function ImageAnalysisPage() {
   function acceptFile(selected: File | undefined) {
     setInspection(null);
     setError("");
+    const overlay = overlayRef.current;
+    if (overlay) {
+      overlay.getContext("2d")?.clearRect(0, 0, overlay.width, overlay.height);
+    }
     if (!selected) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(selected.type)) {
+      setFile(null);
       setError("Choose a JPEG, PNG or WebP image. FITS files are not supported in this workbench yet.");
       return;
     }
     if (selected.size > 25 * 1024 * 1024) {
+      setFile(null);
       setError("Image must be 25 MB or smaller.");
       return;
     }
