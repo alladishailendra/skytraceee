@@ -287,3 +287,52 @@ input, select, textarea {
 @media (max-width: 640px) {
   .grid-overlay { background-size: 44px 44px; }
 }
+
+
+/* Observatory console refinements */
+:root {
+  --surface-glass: rgba(13, 19, 27, .82);
+  --line-soft: rgba(177, 190, 207, .09);
+  --line-highlight: rgba(142, 184, 200, .28);
+}
+
+.instrument-panel {
+  border-radius: 4px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .16);
+}
+
+.metric-card {
+  border-radius: 4px;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(142, 184, 200, .055), transparent 55%),
+    linear-gradient(145deg, rgba(20, 28, 38, .96), rgba(13, 19, 27, .98));
+}
+
+.metric-card:hover,
+.instrument-panel:hover {
+  border-color: var(--line-highlight);
+}
+
+.section-kicker {
+  color: var(--amber);
+  font-family: var(--font-instrument);
+  font-size: 9px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+
+.science-rule {
+  height: 1px;
+  background: linear-gradient(90deg, var(--line-highlight), var(--line-soft) 55%, transparent);
+}
+
+.editorial-heading {
+  max-width: 18ch;
+  font-size: clamp(2rem, 4.2vw, 4.25rem);
+  line-height: 1.02;
+  letter-spacing: -.055em;
+}
+
+@media (max-width: 640px) {
+  .editorial-heading { font-size: clamp(2rem, 10vw, 3rem); }
+}
