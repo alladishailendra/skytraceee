@@ -1,0 +1,15 @@
+"use client";
+
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Bar, BarChart, Legend } from "recharts";
+
+type Daily = { day: string; observations: number; analyses: number; temperature: number | null };
+export function AnalyticsCharts({ data }: { data: Daily[] }) {
+  const hasObservations=data.some(d=>d.observations>0);
+  const hasAnalyses=data.some(d=>d.analyses>0);
+  const hasTemperature=data.some(d=>d.temperature!==null);
+  return <div className="grid gap-5 xl:grid-cols-2">
+    <section className="rounded-2xl border border-white/10 bg-[#0a1221] p-5"><h2 className="text-sm text-white">Observation activity</h2><p className="mt-1 text-[10px] text-slate-500">Uploaded observation records per day · last 14 days</p>{hasObservations||hasAnalyses?<div className="mt-5 h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={data}><CartesianGrid stroke="rgba(148,163,184,.12)" vertical={false}/><XAxis dataKey="day" tick={{fill:"#64748b",fontSize:10}} axisLine={false} tickLine={false}/><YAxis allowDecimals={false} tick={{fill:"#64748b",fontSize:10}} axisLine={false} tickLine={false}/><Tooltip contentStyle={{background:"#0b1424",border:"1px solid #263548",borderRadius:10,color:"#e2e8f0"}}/><Legend/><Bar dataKey="observations" name="Observations" fill="#67d5e8" radius={[4,4,0,0]}/><Bar dataKey="analyses" name="Analysis jobs" fill="#a78bfa" radius={[4,4,0,0]}/></BarChart></ResponsiveContainer></div>:<Empty>No observation or analysis records exist in this period. The chart will populate from real database activity.</Empty>}</section>
+    <section className="rounded-2xl border border-white/10 bg-[#0a1221] p-5"><h2 className="text-sm text-white">Environmental telemetry</h2><p className="mt-1 text-[10px] text-slate-500">Average reported temperature by day · last 14 days</p>{hasTemperature?<div className="mt-5 h-64"><ResponsiveContainer width="100%" height="100%"><AreaChart data={data}><defs><linearGradient id="tempFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#34d399" stopOpacity={0.3}/><stop offset="95%" stopColor="#34d399" stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="rgba(148,163,184,.12)" vertical={false}/><XAxis dataKey="day" tick={{fill:"#64748b",fontSize:10}} axisLine={false} tickLine={false}/><YAxis tick={{fill:"#64748b",fontSize:10}} axisLine={false} tickLine={false}/><Tooltip contentStyle={{background:"#0b1424",border:"1px solid #263548",borderRadius:10,color:"#e2e8f0"}}/><Area type="monotone" dataKey="temperature" name="Temperature °C" stroke="#34d399" fill="url(#tempFill)" connectNulls={false}/></AreaChart></ResponsiveContainer></div>:<Empty>No temperature telemetry has been recorded in this period. No synthetic values are displayed.</Empty>}</section>
+  </div>;
+}
+function Empty({children}:{children:string}){return <div className="mt-5 flex h-64 items-center justify-center rounded-xl border border-dashed border-white/10 px-8 text-center text-xs leading-6 text-slate-500">{children}</div>}

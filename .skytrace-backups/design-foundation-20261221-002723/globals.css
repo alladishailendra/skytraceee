@@ -1,0 +1,206 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0d0f10;
+  --surface: #151819;
+  --surface-light: #1c2122;
+  --sidebar: #101313;
+  --border: rgba(210, 211, 199, 0.13);
+  --foreground: #e8e6de;
+  --muted: #92968e;
+  --cyan: #c48a4c;
+  --blue: #a58b6b;
+  --purple: #929b91;
+  --amber: #d69a57;
+  --green: #91a18c;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-color: #45443d #0d0f10;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+
+::selection {
+  background: rgba(196, 138, 76, 0.3);
+  color: #fff;
+}
+
+/* Astronomical workspace background */
+.space-background {
+  background:
+    radial-gradient(ellipse at 80% 0%, rgba(196,138,76,.055), transparent 38%),
+    linear-gradient(145deg, #0d0f10, #111515 55%, #0d0f10);
+}
+
+.ambient-glow { display: none; }
+.ambient-glow-one, .ambient-glow-two { display: none; }
+
+.star-field {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .12;
+  background-image:
+    radial-gradient(1px 1px at 20% 30%, #e9e2d0 99%, transparent),
+    radial-gradient(1px 1px at 70% 20%, #e9e2d0 99%, transparent),
+    radial-gradient(1px 1px at 45% 80%, #e9e2d0 99%, transparent),
+    radial-gradient(1px 1px at 90% 65%, #e9e2d0 99%, transparent);
+  background-size: 260px 260px;
+}
+
+.grid-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .1;
+  background-image:
+    linear-gradient(rgba(200,190,170,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(200,190,170,.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
+}
+
+.brand-mark {
+  box-shadow: none;
+  transition: border-color .2s ease;
+}
+.brand-mark:hover { border-color: var(--amber); }
+
+/* Instrument navigation */
+.nav-item { position: relative; overflow: hidden; }
+.nav-item:not(.nav-active)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  width: 2px;
+  background: var(--amber);
+  opacity: 0;
+}
+.nav-item:not(.nav-active):hover::before { opacity: .8; }
+.nav-active {
+  box-shadow: inset 2px 0 var(--amber);
+  background: rgba(196,138,76,.09);
+}
+
+/* Scientific panels */
+.metric-card,
+.station-card,
+.instrument-panel,
+.glass-panel {
+  background: #151819;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.metric-card,
+.panel-hover {
+  transition: border-color .2s ease, background .2s ease;
+}
+
+.metric-card:hover,
+.panel-hover:hover {
+  transform: none;
+  border-color: rgba(196,138,76,.4);
+  background: #191d1e;
+  box-shadow: none;
+}
+
+.instrument-label {
+  color: #a59e8d;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+
+.instrument-value {
+  color: #e7e3d8;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
+}
+
+.text-gradient {
+  background: none;
+  color: var(--amber);
+  -webkit-text-fill-color: var(--amber);
+}
+
+.orbit-visual { isolation: isolate; }
+.orbit-ring {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(196,138,76,.24);
+  border-radius: 50%;
+}
+.orbit-ring-one { animation: orbit-pulse 4s ease-in-out infinite; }
+.orbit-ring-two {
+  inset: 12px;
+  border-color: rgba(196,138,76,.28);
+}
+.orbit-ring-three {
+  inset: 25px;
+  border-color: rgba(196,138,76,.32);
+}
+@keyframes orbit-pulse {
+  0%,100% { transform: scale(.97); opacity: .5; }
+  50% { transform: scale(1.03); opacity: 1; }
+}
+
+.observation-placeholder {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(196,138,76,.07), transparent 55%),
+    linear-gradient(145deg, #151819, #0d0f10);
+}
+
+/* Shared scientific typography */
+h1, h2, h3 { text-wrap: balance; }
+.instrument-panel { min-width: 0; }
+.instrument-panel table { font-variant-numeric: tabular-nums; }
+
+input, select, textarea {
+  color-scheme: dark;
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: #0d0f10; }
+::-webkit-scrollbar-thumb {
+  background: #45443d;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover { background: #71634e; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .grid-overlay { background-size: 42px 42px; }
+}
