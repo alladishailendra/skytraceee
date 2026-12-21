@@ -2164,3 +2164,21 @@ body { background: #f5f4f0; color: #20262b; }
   .st-landing-hero__image,.st-landing-hero__orbit { animation:none !important; }
   .st-landing-observation__image,.st-landing-pathway,.st-landing-pathway__arrow { transition:none !important; }
 }
+
+/* FITS metadata and provenance in the local image workbench */
+.st-fits-header {
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px 17px;padding:11px 13px;
+  border:1px solid rgba(128,155,166,.2);border-bottom:0;color:#84979d;background:#e9ece8;
+  font:7px var(--font-instrument);letter-spacing:.08em;
+}
+.st-fits-header span:first-child { color:#8d704b; }
+.st-fits-display-note { margin-top:9px;color:#919d9e;font-size:8px;line-height:1.7; }
+.st-fits-processing {
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-17px 0 30px;padding:11px 13px;
+  border-top:1px solid var(--st-line);border-bottom:1px solid var(--st-line);
+  color:#7f8e91;font:7px var(--font-instrument);letter-spacing:.05em;
+}
+.st-fits-processing svg { color:#957a56; }
+@media(max-width:600px) {
+  .st-fits-header { gap:7px 10px;font-size:6px; }
+}
