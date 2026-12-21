@@ -49,7 +49,7 @@ const quickAccess = [
     description: "Navigate celestial objects and discover astronomical targets.",
     href: "/explore",
     icon: Compass,
-    accent: "text-cyan-200",
+    accent: "text-[var(--amber)]",
     glow: "from-cyan-400/15",
     tag: "DISCOVERY",
   },
@@ -97,7 +97,7 @@ const intelligenceSignals = [
     title: "Research data layer",
     detail: "Connect observations and datasets to begin analysis",
     status: "FOUNDATION",
-    color: "text-cyan-200",
+    color: "text-[var(--amber)]",
     dot: "bg-cyan-300",
     icon: Database,
   },
@@ -114,7 +114,7 @@ function SectionHeading({
 }) {
   return (
     <div>
-      <p className="text-[9px] font-semibold tracking-[0.24em] text-cyan-300/70">
+      <p className="text-[9px] font-semibold tracking-[0.24em] text-[var(--amber)]/70">
         {eyebrow}
       </p>
       <h2 className="mt-2 text-lg font-medium tracking-tight text-white sm:text-xl">
@@ -129,10 +129,10 @@ function SectionHeading({
 
 export default function IntelligencePage() {
   return (
-    <div className="mx-auto max-w-[1500px] space-y-8">
+    <div className="mx-auto max-w-[1600px] space-y-9">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-[9px] tracking-[0.2em] text-slate-500">
-          <span className="text-cyan-300">SKYTRACE</span>
+          <span className="text-[var(--amber)]">SKYTRACE</span>
           <span>/</span>
           <span>INTELLIGENCE CENTRE</span>
         </div>
@@ -144,7 +144,7 @@ export default function IntelligencePage() {
         </div>
       </div>
 
-      <section className="relative isolate min-h-[360px] overflow-hidden rounded-2xl border border-white/[0.09] bg-[#080e1c] sm:min-h-[420px]">
+      <section className="relative isolate min-h-[360px] overflow-hidden rounded-sm border border-white/[0.09] bg-[#080e1c] sm:min-h-[420px]">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_72%_46%,rgba(84,83,185,0.30),transparent_38%),radial-gradient(ellipse_at_60%_70%,rgba(17,130,169,0.18),transparent_38%),linear-gradient(110deg,#080e1c_5%,rgba(8,14,28,0.92)_42%,rgba(8,14,28,0.35)_100%)]" />
         <div className="absolute inset-0 opacity-50 [background-image:radial-gradient(1px_1px_at_12%_22%,#fff_99%,transparent),radial-gradient(1px_1px_at_26%_68%,#b8e8ff_99%,transparent),radial-gradient(1px_1px_at_42%_17%,#fff_99%,transparent),radial-gradient(2px_2px_at_76%_25%,#d9caff_99%,transparent),radial-gradient(1px_1px_at_87%_64%,#fff_99%,transparent),radial-gradient(1px_1px_at_66%_82%,#fff_99%,transparent)] [background-size:260px_220px]" />
         <div className="absolute -right-12 top-1/2 h-[340px] w-[340px] -translate-y-1/2 rounded-full border border-cyan-200/[0.12] sm:right-[8%] sm:h-[440px] sm:w-[440px]">
@@ -157,7 +157,7 @@ export default function IntelligencePage() {
 
         <div className="relative z-10 flex min-h-[360px] flex-col justify-between p-6 sm:min-h-[420px] sm:p-10">
           <div className="flex items-center gap-2">
-            <Aperture size={15} className="text-cyan-200" />
+            <Aperture size={15} className="text-[var(--amber)]" />
             <span className="text-[9px] font-medium tracking-[0.24em] text-cyan-100/80">
               ASTRONOMICAL INTELLIGENCE NETWORK
             </span>
@@ -181,7 +181,7 @@ export default function IntelligencePage() {
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 href="/image-analysis"
-                className="inline-flex items-center gap-2 rounded-lg border border-cyan-200/20 bg-cyan-200/[0.12] px-4 py-3 text-xs font-medium text-cyan-100 transition hover:bg-cyan-200/[0.2]"
+                className="inline-flex items-center gap-2 rounded-sm border border-cyan-200/20 bg-cyan-200/[0.12] px-4 py-3 text-xs font-medium text-cyan-100 transition hover:bg-cyan-200/[0.2]"
               >
                 <ScanSearch size={15} />
                 Analyse an image
@@ -189,7 +189,7 @@ export default function IntelligencePage() {
               </Link>
               <Link
                 href="/explore"
-                className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3 text-xs text-slate-200 transition hover:bg-white/[0.09]"
+                className="inline-flex items-center gap-2 rounded-sm border border-white/10 bg-white/[0.04] px-4 py-3 text-xs text-slate-200 transition hover:bg-white/[0.09]"
               >
                 <Compass size={15} />
                 Explore the sky
@@ -206,17 +206,17 @@ export default function IntelligencePage() {
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border border-white/[0.08] bg-white/[0.025] p-4">
+        <div className="rounded-sm border border-white/[0.08] bg-white/[0.025] p-4">
           <div className="flex items-center justify-between">
             <span className="text-[9px] tracking-[0.16em] text-slate-500">CONNECTED OBSERVATORIES</span>
-            <Telescope size={15} className="text-cyan-200/70" />
+            <Telescope size={15} className="text-[var(--amber)]/70" />
           </div>
           <div className="mt-4 flex items-end justify-between">
             <span className="text-3xl font-light text-white">0</span>
             <span className="text-[9px] text-amber-200">Awaiting connection</span>
           </div>
         </div>
-        <div className="rounded-xl border border-white/[0.08] bg-white/[0.025] p-4">
+        <div className="rounded-sm border border-white/[0.08] bg-white/[0.025] p-4">
           <div className="flex items-center justify-between">
             <span className="text-[9px] tracking-[0.16em] text-slate-500">YOUR OBSERVATIONS</span>
             <Activity size={15} className="text-violet-200/70" />
@@ -226,7 +226,7 @@ export default function IntelligencePage() {
             <span className="text-[9px] text-slate-500">No records yet</span>
           </div>
         </div>
-        <div className="rounded-xl border border-white/[0.08] bg-white/[0.025] p-4">
+        <div className="rounded-sm border border-white/[0.08] bg-white/[0.025] p-4">
           <div className="flex items-center justify-between">
             <span className="text-[9px] tracking-[0.16em] text-slate-500">IMAGE WORKFLOWS</span>
             <ScanSearch size={15} className="text-emerald-200/70" />
@@ -236,7 +236,7 @@ export default function IntelligencePage() {
             <span className="text-[9px] text-emerald-200">Upload enabled</span>
           </div>
         </div>
-        <div className="rounded-xl border border-white/[0.08] bg-white/[0.025] p-4">
+        <div className="rounded-sm border border-white/[0.08] bg-white/[0.025] p-4">
           <div className="flex items-center justify-between">
             <span className="text-[9px] tracking-[0.16em] text-slate-500">RESEARCH DATASETS</span>
             <Database size={15} className="text-amber-200/70" />
@@ -249,7 +249,7 @@ export default function IntelligencePage() {
       </section>
 
       <section className="grid gap-6 xl:grid-cols-[1.45fr_0.85fr]">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0a1120]/80 p-5 sm:p-6">
+        <div className="instrument-panel p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <SectionHeading
               eyebrow="OBSERVATION ACTIVITY"
@@ -299,7 +299,7 @@ export default function IntelligencePage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0a1120]/80 p-5 sm:p-6">
+        <div className="instrument-panel p-5 sm:p-6">
           <SectionHeading
             eyebrow="SYSTEM INTELLIGENCE"
             title="Operational signals"
@@ -309,7 +309,7 @@ export default function IntelligencePage() {
             {intelligenceSignals.map((signal) => {
               const Icon = signal.icon;
               return (
-                <div key={signal.code} className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5">
+                <div key={signal.code} className="instrument-panel p-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Icon size={14} className="text-slate-400" />
@@ -345,12 +345,12 @@ export default function IntelligencePage() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="group relative overflow-hidden rounded-xl border border-white/[0.08] bg-[#0a1120]/80 p-5 transition duration-300 hover:-translate-y-1 hover:border-cyan-200/20 hover:bg-[#101a2b]"
+                className="group relative overflow-hidden instrument-panel p-5 transition duration-300 hover:-translate-y-1 hover:border-cyan-200/20 hover:bg-[#101a2b]"
               >
                 <div className={`pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-gradient-to-br ${item.glow} to-transparent blur-3xl opacity-70 transition group-hover:opacity-100`} />
                 <div className="relative">
                   <div className="flex items-center justify-between">
-                    <div className={`flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.035] ${item.accent}`}>
+                    <div className={`flex h-10 w-10 items-center justify-center rounded-sm border border-white/[0.08] bg-white/[0.035] ${item.accent}`}>
                       <Icon size={19} />
                     </div>
                     <span className="text-[8px] tracking-[0.18em] text-slate-600">0{index + 1} / {item.tag}</span>
@@ -359,7 +359,7 @@ export default function IntelligencePage() {
                   <p className="mt-2 min-h-10 text-xs leading-6 text-slate-500">{item.description}</p>
                   <div className="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-4 text-[10px] text-slate-400">
                     <span>Open module</span>
-                    <ArrowRight size={14} className="transition group-hover:translate-x-1 group-hover:text-cyan-200" />
+                    <ArrowRight size={14} className="transition group-hover:translate-x-1 group-hover:text-[var(--amber)]" />
                   </div>
                 </div>
               </Link>
@@ -369,22 +369,22 @@ export default function IntelligencePage() {
       </section>
 
       <section className="grid gap-3 md:grid-cols-2">
-        <Link href="/research/observatory" className="group flex items-center justify-between rounded-xl border border-white/[0.08] bg-gradient-to-r from-cyan-300/[0.06] to-transparent p-5 transition hover:border-cyan-200/20">
+        <Link href="/research/observatory" className="group flex items-center justify-between rounded-sm border border-white/[0.08] bg-gradient-to-r from-cyan-300/[0.06] to-transparent p-5 transition hover:border-cyan-200/20">
           <div className="flex items-center gap-4">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-200/10 bg-cyan-200/[0.06] text-cyan-200">
+            <div className="flex h-11 w-11 items-center justify-center rounded-sm border border-cyan-200/10 bg-cyan-200/[0.06] text-[var(--amber)]">
               <Telescope size={20} />
             </div>
             <div>
-              <p className="text-[9px] tracking-[0.18em] text-cyan-200/70">OBSERVATORY CONTROL</p>
+              <p className="text-[9px] tracking-[0.18em] text-[var(--amber)]/70">OBSERVATORY CONTROL</p>
               <p className="mt-1 text-sm text-white">Connect research hardware</p>
               <p className="mt-1 text-[10px] text-slate-500">Device integration and telemetry workspace</p>
             </div>
           </div>
-          <ArrowRight size={17} className="text-slate-500 transition group-hover:translate-x-1 group-hover:text-cyan-200" />
+          <ArrowRight size={17} className="text-slate-500 transition group-hover:translate-x-1 group-hover:text-[var(--amber)]" />
         </Link>
-        <Link href="/research/ml-lab" className="group flex items-center justify-between rounded-xl border border-white/[0.08] bg-gradient-to-r from-violet-300/[0.06] to-transparent p-5 transition hover:border-violet-200/20">
+        <Link href="/research/ml-lab" className="group flex items-center justify-between rounded-sm border border-white/[0.08] bg-gradient-to-r from-violet-300/[0.06] to-transparent p-5 transition hover:border-violet-200/20">
           <div className="flex items-center gap-4">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-200/10 bg-violet-200/[0.06] text-violet-200">
+            <div className="flex h-11 w-11 items-center justify-center rounded-sm border border-violet-200/10 bg-violet-200/[0.06] text-violet-200">
               <Zap size={20} />
             </div>
             <div>
