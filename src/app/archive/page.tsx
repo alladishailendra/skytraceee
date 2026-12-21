@@ -11,11 +11,11 @@ export default async function ArchivePage() {
     supabase.from("observations").select("id",{count:"exact",head:true}).eq("observation_type","image"),
     supabase.from("observations").select("id",{count:"exact",head:true}).eq("observation_type","manual"),
   ]);
-  return <div className="mx-auto max-w-[1450px] space-y-7">
-    <header><p className="text-[10px] tracking-[0.2em] text-cyan-200">PLATFORM / RECORD RETRIEVAL</p><h1 className="mt-3 text-3xl font-light text-white">Observation archive</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400">Search and review saved observation records. This archive is separate from the dataset registry: observations are individual records, while datasets are curated collections.</p></header>
+  return <div className="mx-auto max-w-[1600px] space-y-8">
+    <header><p className="section-kicker">PLATFORM / RECORD RETRIEVAL</p><h1 className="mt-3 text-3xl font-light text-white">Observation archive</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400">Search and review saved observation records. This archive is separate from the dataset registry: observations are individual records, while datasets are curated collections.</p></header>
     <div className="grid gap-3 sm:grid-cols-3"><Metric icon={Archive} label="Total records loaded" value={records?.length??0}/><Metric icon={FileImage} label="Image observations" value={images??0}/><Metric icon={Database} label="Manual records" value={manual??0}/></div>
     <ArchiveBrowser records={records||[]}/>
     <p className="text-[10px] text-slate-600">Showing the latest 200 records visible to your account. The database remains the source of truth.</p>
   </div>;
 }
-function Metric({icon:Icon,label,value}:{icon:any;label:string;value:number}){return <div className="rounded-xl border border-white/10 bg-[#0a1221] p-5"><Icon size={16} className="text-cyan-200"/><p className="mt-3 text-[10px] text-slate-500">{label}</p><p className="mt-2 text-3xl text-white">{value}</p></div>}
+function Metric({icon:Icon,label,value}:{icon:any;label:string;value:number}){return <div className="metric-card p-5"><Icon size={16} className="text-[var(--amber)]"/><p className="mt-3 text-[10px] text-slate-500">{label}</p><p className="mt-2 text-3xl text-white">{value}</p></div>}
