@@ -32,7 +32,7 @@ export default async function DashboardPage() {
     supabase.from("datasets").select("id", { count: "exact", head: true }),
     supabase
       .from("observations")
-      .select("id,uploaded_at,observation_type")
+      .select("id,title,uploaded_at,observation_type")
       .gte("uploaded_at", since)
       .order("uploaded_at", { ascending: false })
       .limit(5000),
