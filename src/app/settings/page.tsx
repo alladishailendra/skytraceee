@@ -47,10 +47,10 @@ const navigation: {
 ];
 
 const fieldClass =
-  "mt-2 w-full rounded-lg border border-white/[0.10] bg-[#090f19] px-3.5 py-3 text-sm text-slate-200 outline-none transition placeholder:text-slate-600 focus:border-[#4c91a7] focus:ring-2 focus:ring-[#4c91a7]/10";
+  "mt-2 w-full rounded-sm border border-white/[0.10] bg-[#090f19] px-3.5 py-3 text-sm text-slate-200 outline-none transition placeholder:text-slate-600 focus:border-[#4c91a7] focus:ring-2 focus:ring-[#4c91a7]/10";
 
 const panelClass =
-  "rounded-xl border border-white/[0.09] bg-[#0d1521]";
+  "rounded-sm border border-white/[0.09] bg-[#0d1521]";
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -274,7 +274,7 @@ export default function SettingsPage() {
   }) {
     return (
       <button onClick={onClick} disabled={saving}
-        className="inline-flex items-center gap-2 rounded-lg bg-[#1b5267] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#246b82] disabled:opacity-50">
+        className="inline-flex items-center gap-2 rounded-sm bg-[#1b5267] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#246b82] disabled:opacity-50">
         {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
         {saving ? "Saving..." : label}
       </button>
@@ -304,19 +304,19 @@ export default function SettingsPage() {
             Configure your account and research environment.
           </p>
         </div>
-        <div className="flex items-center gap-2 self-start rounded-lg border border-white/[0.08] bg-[#0d1521] px-3 py-2 sm:self-auto">
+        <div className="flex items-center gap-2 self-start rounded-sm border border-white/[0.08] bg-[#0d1521] px-3 py-2 sm:self-auto">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
           <span className="text-[11px] text-slate-400">Account authenticated</span>
         </div>
       </header>
 
       {message && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3 text-xs text-emerald-300">
+        <div className="flex items-center gap-2 rounded-sm border border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3 text-xs text-emerald-300">
           <Check size={15} /> {message}
         </div>
       )}
       {error && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-500/20 bg-red-500/[0.07] px-4 py-3 text-xs text-red-300">
+        <div className="flex items-center gap-2 rounded-sm border border-red-500/20 bg-red-500/[0.07] px-4 py-3 text-xs text-red-300">
           <AlertCircle size={15} /> {error}
         </div>
       )}
@@ -344,7 +344,7 @@ export default function SettingsPage() {
                       setMessage("");
                       setError("");
                     }}
-                      className={`flex w-full items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${
+                      className={`flex w-full items-center gap-3 rounded-sm border px-3 py-3 text-left transition ${
                         selected
                           ? "border-[#31576a] bg-[#142b39] text-[#a9dce8]"
                           : "border-transparent text-slate-400 hover:bg-white/[0.035] hover:text-slate-200"
@@ -366,7 +366,7 @@ export default function SettingsPage() {
 
           <div className="mt-3 border-t border-white/[0.07] pt-3">
             <button onClick={signOut} disabled={loggingOut}
-              className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-red-300 transition hover:bg-red-500/[0.08] disabled:opacity-50">
+              className="flex w-full items-center gap-3 rounded-sm px-3 py-3 text-left text-red-300 transition hover:bg-red-500/[0.08] disabled:opacity-50">
               {loggingOut ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />}
               <span className="text-xs font-medium">{loggingOut ? "Signing out..." : "Sign out"}</span>
             </button>
@@ -375,7 +375,7 @@ export default function SettingsPage() {
 
         <main className={`${panelClass} min-w-0 p-5 sm:p-8`}>
           <div className="mb-7 flex items-center gap-3 border-b border-white/[0.07] pb-5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#31576a] bg-[#142b39] text-[#8bd8e8]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-sm border border-[#31576a] bg-[#142b39] text-[#8bd8e8]">
               <ActiveIcon size={19} />
             </div>
             <div>
@@ -392,7 +392,7 @@ export default function SettingsPage() {
             <>
               <SectionHeading eyebrow="ACCOUNT / PROFILE" title="Personal information"
                 description="Manage the identity associated with your SKYTRACE research account." />
-              <div className="mb-7 flex items-center gap-4 rounded-lg border border-white/[0.07] bg-[#090f19] p-4">
+              <div className="mb-7 flex items-center gap-4 rounded-sm border border-white/[0.07] bg-[#090f19] p-4">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#31576a] bg-[#142b39] text-[#9bd2df]">
                   <UserRound size={22} />
                 </div>
@@ -424,7 +424,7 @@ export default function SettingsPage() {
             <>
               <SectionHeading eyebrow="ACCOUNT / SECURITY" title="Password and access"
                 description="Maintain the security of your SKYTRACE account." />
-              <div className="mb-6 flex gap-3 rounded-lg border border-[#31576a]/50 bg-[#10202c] p-4">
+              <div className="mb-6 flex gap-3 rounded-sm border border-[#31576a]/50 bg-[#10202c] p-4">
                 <Fingerprint size={19} className="shrink-0 text-[#8bd8e8]" />
                 <div>
                   <p className="text-xs font-medium text-slate-200">Supabase authentication enabled</p>
@@ -456,7 +456,7 @@ export default function SettingsPage() {
               <div className="mt-8 border-t border-white/[0.07] pt-6">
                 <p className="text-xs font-medium text-white">Current account session</p>
                 <p className="mt-1 text-xs text-slate-500">Signed in as {email}</p>
-                <button onClick={signOut} className="mt-3 rounded-lg border border-red-500/20 px-3 py-2 text-xs text-red-300 hover:bg-red-500/[0.07]">
+                <button onClick={signOut} className="mt-3 rounded-sm border border-red-500/20 px-3 py-2 text-xs text-red-300 hover:bg-red-500/[0.07]">
                   Sign out of this browser
                 </button>
               </div>
@@ -529,7 +529,7 @@ export default function SettingsPage() {
             <>
               <SectionHeading eyebrow="INTEGRATIONS / OBSERVATORY" title="Station configuration"
                 description="Configure the identity and network endpoint of your astronomical observation station." />
-              <div className="mb-6 flex items-center gap-3 rounded-lg border border-amber-500/20 bg-amber-500/[0.05] p-4">
+              <div className="mb-6 flex items-center gap-3 rounded-sm border border-amber-500/20 bg-amber-500/[0.05] p-4">
                 <Monitor size={19} className="text-amber-300" />
                 <div>
                   <p className="text-xs font-medium text-slate-200">No active station connection</p>
@@ -555,14 +555,14 @@ export default function SettingsPage() {
               <SectionHeading eyebrow="ACCOUNT / PRIVACY" title="Privacy and data"
                 description="Review your account information and export the information currently available to this settings page." />
               <div className="space-y-3">
-                <div className="flex items-start gap-3 rounded-lg border border-white/[0.07] bg-[#090f19] p-4">
+                <div className="flex items-start gap-3 rounded-sm border border-white/[0.07] bg-[#090f19] p-4">
                   <LockKeyhole size={18} className="mt-0.5 text-[#8bd8e8]" />
                   <div>
                     <p className="text-xs font-medium text-slate-200">Account authentication</p>
                     <p className="mt-1 text-[11px] leading-5 text-slate-500">Your sign-in credentials are handled by Supabase. SKYTRACE does not store your plaintext password.</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-3 rounded-lg border border-white/[0.07] bg-[#090f19] p-4">
+                <div className="flex items-start gap-3 rounded-sm border border-white/[0.07] bg-[#090f19] p-4">
                   <Database size={18} className="mt-0.5 text-[#8bd8e8]" />
                   <div>
                     <p className="text-xs font-medium text-slate-200">Account data</p>
@@ -571,7 +571,7 @@ export default function SettingsPage() {
                 </div>
               </div>
               <button onClick={exportAccountData}
-                className="mt-6 inline-flex items-center gap-2 rounded-lg border border-white/[0.12] px-4 py-2.5 text-xs font-medium text-slate-200 transition hover:bg-white/[0.05]">
+                className="mt-6 inline-flex items-center gap-2 rounded-sm border border-white/[0.12] px-4 py-2.5 text-xs font-medium text-slate-200 transition hover:bg-white/[0.05]">
                 <Download size={15} /> Export available account information
               </button>
               <div className="mt-8 border-t border-white/[0.07] pt-6">
