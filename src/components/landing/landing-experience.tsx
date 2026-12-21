@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   Aperture, ArrowDown, ArrowUpRight, Compass, Database, FlaskConical,
@@ -50,7 +51,7 @@ function Reveal({
   delay = 0,
   className,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   delay?: number;
   className?: string;
 }) {
