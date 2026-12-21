@@ -80,7 +80,7 @@ export default async function AnalyticsPage() {
   ).length;
 
   return (
-    <div className="mx-auto max-w-[1450px] space-y-7">
+    <div className="mx-auto max-w-[1600px] space-y-8">
       <header>
         <p className="text-[10px] tracking-[0.2em] text-cyan-200">
           PLATFORM / PERFORMANCE & SCIENCE
@@ -102,7 +102,7 @@ export default async function AnalyticsPage() {
         ].map(([Icon, label, value]: any) => (
           <div
             key={label}
-            className="rounded-xl border border-white/10 bg-[#0a1221] p-5"
+            className="metric-card p-5"
           >
             <Icon size={17} className="text-cyan-200" />
             <p className="mt-4 text-[10px] text-slate-500">{label}</p>
@@ -133,9 +133,9 @@ export default async function AnalyticsPage() {
 
 function Summary({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-xl border border-white/10 p-4">
+    <div className="instrument-panel p-4">
       <p className="text-[10px] text-slate-500">{label}</p>
-      <p className="mt-2 text-2xl text-white">{value}</p>
+      <p className="instrument-value mt-2 text-2xl text-white">{value}</p>
     </div>
   );
 }
