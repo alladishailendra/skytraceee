@@ -6,7 +6,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -75,7 +74,6 @@ export function AnalyticsCharts({
                 <XAxis dataKey="day" tick={{ fill: "#879499", fontSize: 9 }} axisLine={false} tickLine={false} />
                 <YAxis allowDecimals={false} tick={{ fill: "#879499", fontSize: 9 }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "rgba(65,100,116,.06)" }} />
-                <Legend />
                 <Bar dataKey="observations" name="Observations" fill="#6c99aa" maxBarSize={13} radius={0} />
                 <Bar dataKey="analyses" name="Analysis jobs" fill="#b4916d" maxBarSize={13} radius={0} />
               </BarChart>
