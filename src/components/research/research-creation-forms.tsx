@@ -469,3 +469,206 @@ export function DeviceRegistration({ stations }: { stations: StationOption[] }) 
     </CreationFrame>
   );
 }
+
+
+export type DatasetManagerOption = {
+  id: string;
+  name: string;
+};
+
+export type ObservationManagerOption = {
+  id: string;
+  title: string;
+  observation_type: string;
+  uploaded_at: string;
+};
+
+export type DatasetObservationLink = {
+  dataset_id: string;
+  observation_id: string;
+};
+
+export function DatasetObservationManager({
+  datasets,
+  observations,
+  links,
+  loadError = "",
+}: {
+  datasets: DatasetManagerOption[];
+  observations: ObservationManagerOption[];
+  links: DatasetObservationLink[];
+  loadError?: string;
+}) {
+  const router = useRouter();
+  const [datasetId, setDatasetId] = useState(datasets[0]?.id ?? "");
+  const [observationId, setObservationId] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [removingId, setRemovingId] = useState("");
+  const [error, setError] = useState(loadError);
+  const [success, setSuccess] = useState("");
+
+  const selectedDataset = datasets.find((dataset) => dataset.id === datasetId);
+  const attachedIds = new Set(
+    links.filter((link) => link.dataset_id === datasetId).map((link) => link.observation_id)
+  );
+  const availableObservations = observations.filter((observation) => !attachedIds.has(observation.id));
+  const attachedObservations = links
+    .filter((link) => link.dataset_id === datasetId)
+    .map((link) => ({
+      id: link.observation_id,
+      observation: observations.find((observation) => observation.id === link.observation_id),
+    }));
+
+  async function attachObservation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+    if (!datasetId || !observationId) {
+      setError("Choose a dataset and an observation to attach.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const supabase = createClient();
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error("Your session has expired. Sign in again.");
+
+      const { error: insertError } = await supabase
+        .from("dataset_observations")
+        .insert({ dataset_id: datasetId, observation_id: observationId });
+
+      if (insertError) {
+        if (insertError.code === "23505") {
+          throw new Error("This observation is already attached to the selected dataset.");
+        }
+        throw insertError;
+      }
+
+      setObservationId("");
+      setSuccess("Observation attached to the dataset. The relationship is stored as a database record.");
+      router.refresh();
+    } catch (cause) {
+      const message = cause && typeof cause === "object" && "message" in cause
+        ? String(cause.message)
+        : cause instanceof Error ? cause.message : "The observation could not be attached.";
+      setError(message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function removeObservation(observationIdToRemove: string) {
+    setError("");
+    setSuccess("");
+    setRemovingId(observationIdToRemove);
+    try {
+      const supabase = createClient();
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error("Your session has expired. Sign in again.");
+
+      const { error: deleteError } = await supabase
+        .from("dataset_observations")
+        .delete()
+        .eq("dataset_id", datasetId)
+        .eq("observation_id", observationIdToRemove);
+
+      if (deleteError) throw deleteError;
+      setSuccess("Observation removed from this dataset. The original observation record was not deleted.");
+      router.refresh();
+    } catch (cause) {
+      const message = cause && typeof cause === "object" && "message" in cause
+        ? String(cause.message)
+        : cause instanceof Error ? cause.message : "The observation could not be removed.";
+      setError(message);
+    } finally {
+      setRemovingId("");
+    }
+  }
+
+  return (
+    <section className="st-dataset-manager">
+      <div className="st-dataset-manager__heading">
+        <div>
+          <span>DATA CURATION / OBSERVATION MEMBERSHIP</span>
+          <h3>Build the dataset from <em>real observations.</em></h3>
+          <p>Attach records already saved in your SKYTRACE archive. Removing a link never deletes the original observation.</p>
+        </div>
+        <Database size={21} strokeWidth={1.3} />
+      </div>
+
+      {loadError && <p className="st-dataset-manager__error" role="alert">{loadError}</p>}
+
+      {!datasets.length ? (
+        <div className="st-dataset-manager__empty">
+          Create a dataset you own to begin attaching observation records. Shared or public datasets can be viewed, but only their owners can change membership.
+        </div>
+      ) : (
+        <>
+          <div className="st-dataset-manager__selector">
+            <label>
+              <span>SELECT YOUR DATASET</span>
+              <select value={datasetId} onChange={(event) => { setDatasetId(event.target.value); setSuccess(""); setError(""); }}>
+                {datasets.map((dataset) => <option key={dataset.id} value={dataset.id}>{dataset.name}</option>)}
+              </select>
+            </label>
+            <div><strong>{attachedObservations.length}</strong><span>ATTACHED RECORDS</span></div>
+          </div>
+
+          <form className="st-dataset-manager__form" onSubmit={attachObservation}>
+            <label>
+              <span>OBSERVATION FROM YOUR ARCHIVE</span>
+              <select value={observationId} onChange={(event) => setObservationId(event.target.value)} disabled={!availableObservations.length}>
+                <option value="">Choose an observation…</option>
+                {availableObservations.map((observation) => (
+                  <option key={observation.id} value={observation.id}>
+                    {observation.title} · {observation.observation_type} · {new Date(observation.uploaded_at).toLocaleDateString()}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" disabled={saving || !observationId || !selectedDataset}>
+              {saving ? <Save size={14} /> : <Plus size={14} />}
+              {saving ? "Attaching…" : "Attach observation"}
+            </button>
+          </form>
+
+          {!availableObservations.length && observations.length > 0 && (
+            <p className="st-dataset-manager__hint">All currently loaded observations are already attached to this dataset.</p>
+          )}
+          {!observations.length && (
+            <p className="st-dataset-manager__hint">No observation records are currently visible to this account. Save an observation first, then return here.</p>
+          )}
+
+          <div className="st-dataset-manager__links">
+            <div className="st-dataset-manager__links-head">
+              <span>DATASET MEMBERSHIP</span>
+              <span>{selectedDataset?.name ?? "No dataset selected"}</span>
+            </div>
+            {attachedObservations.length ? attachedObservations.map(({ id, observation }) => (
+              <div className="st-dataset-manager__link" key={id}>
+                <span className="st-dataset-manager__link-icon"><ImagePlus size={14} /></span>
+                <div>
+                  <strong>{observation?.title ?? "Observation record"}</strong>
+                  <small>{observation ? observation.observation_type + " · uploaded " + new Date(observation.uploaded_at).toLocaleDateString() : "Linked record is not in the currently loaded observation list"}</small>
+                </div>
+                <button type="button" onClick={() => void removeObservation(id)} disabled={removingId === id} aria-label={"Remove observation " + (observation?.title ?? id) + " from dataset"}>
+                  {removingId === id ? <Save size={13} /> : <X size={14} />}
+                  <span>{removingId === id ? "Removing…" : "Remove"}</span>
+                </button>
+              </div>
+            )) : (
+              <p className="st-dataset-manager__empty">This dataset has no observation links yet. Attach a record above to begin building the collection.</p>
+            )}
+          </div>
+        </>
+      )}
+
+      {(error || success) && (
+        <p className={"st-dataset-manager__message" + (error ? " is-error" : " is-success")} role="status">
+          {error || success}
+        </p>
+      )}
+    </section>
+  );
+}
