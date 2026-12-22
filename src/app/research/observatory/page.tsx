@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ArrowUpRight, MapPin, RadioTower, Telescope } from "lucide-react";
 import {
@@ -117,6 +118,7 @@ export default async function ObservatoryPage() {
                   <div className="st-observatory-site-row__devices">
                     <strong>{stationDevices.length}</strong>
                     <span>ASSIGNED DEVICES</span>
+                    <Link href={"/research/observatory/" + station.id}>OPEN REMOTE OBSERVATORY <ArrowUpRight size={12} /></Link>
                   </div>
                 </article>
               );
@@ -175,11 +177,10 @@ export default async function ObservatoryPage() {
       <div className="st-observatory-note">
         <strong>INTEGRATION STATUS</strong>
         <p>
-          This register does not configure an MQTT broker, ingest device
-          heartbeats or send commands to physical hardware. The status shown
-          here is the database record. A protected ingestion service and
-          instrument protocol must be connected before telemetry or remote
-          control can be considered operational.
+          Remote Observatory now supports an outbound ASCOM Alpaca agent, private JPEG frame delivery,
+          mount state reporting and a typed command queue. A registered agent is not the same as a
+          connected instrument: telescope and camera states only become live after the local agent is
+          installed and the actual Alpaca devices report connected.
         </p>
         <a href="/api/health" target="_blank" rel="noreferrer">Check database service health <ArrowUpRight size={13} /></a>
       </div>
