@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { FolderKanban } from "lucide-react";
+import { ArrowUpRight, FolderKanban } from "lucide-react";
 import { ProjectCreation } from "@/components/research/research-creation-forms";
 
 export default async function ProjectsPage() {

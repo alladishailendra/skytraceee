@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { MapPin, RadioTower, Telescope } from "lucide-react";
+import { ArrowUpRight, MapPin, RadioTower, Telescope } from "lucide-react";
 import {
   DeviceRegistration,
   ObservatoryCreation,
