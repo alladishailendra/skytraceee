@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Activity, AlertTriangle, ArrowUpRight, Cloud, Gauge, RefreshCw, Thermometer, Waves, Zap } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { AlertTriangle, ArrowUpRight, Cloud, Gauge, RefreshCw, Thermometer, Waves, Zap } from "lucide-react";
 
 type EnvironmentDevice = {
   id: string;
@@ -103,10 +103,11 @@ export function EnvironmentConsole({ initialDevices, initialReadings, initialErr
   const [readings, setReadings] = useState(initialReadings);
   const [selectedDeviceId, setSelectedDeviceId] = useState(initialDevices[0]?.id ?? "");
   const [lastRefresh, setLastRefresh] = useState<string | null>(null);
+  const [clockNow, setClockNow] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(initialError ?? "");
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
       const response = await fetch("/api/device/telemetry?limit=180", { cache: "no-store" });
@@ -122,13 +123,15 @@ export function EnvironmentConsole({ initialDevices, initialReadings, initialErr
     } finally {
       setRefreshing(false);
     }
-  }
+  }, [selectedDeviceId]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
+      setClockNow(Date.now());
       void refresh();
     });
     const interval = window.setInterval(() => {
+      setClockNow(Date.now());
       void refresh();
     }, 15000);
 
@@ -136,7 +139,7 @@ export function EnvironmentConsole({ initialDevices, initialReadings, initialErr
       window.cancelAnimationFrame(frame);
       window.clearInterval(interval);
     };
-  }, []);
+  }, [refresh]);
 
   const selectedDevice = devices.find((device) => device.id === selectedDeviceId) ?? null;
   const selectedReadings = readings
@@ -144,10 +147,14 @@ export function EnvironmentConsole({ initialDevices, initialReadings, initialErr
     .slice()
     .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime());
   const latest = selectedReadings[selectedReadings.length - 1] ?? null;
-  const lastSeenAge = selectedDevice?.last_seen_at
-    ? Date.now() - new Date(selectedDevice.last_seen_at).getTime()
+  const lastSeenAge = selectedDevice?.last_seen_at && clockNow !== null
+    ? clockNow - new Date(selectedDevice.last_seen_at).getTime()
     : Number.POSITIVE_INFINITY;
-  const deviceFreshness = lastSeenAge <= 90000 ? "RECENT HEARTBEAT" : selectedDevice?.last_seen_at ? "STALE HEARTBEAT" : "NO HEARTBEAT";
+  const deviceFreshness = lastSeenAge <= 90000
+    ? "RECENT HEARTBEAT"
+    : selectedDevice?.last_seen_at
+      ? clockNow === null ? "CHECKING HEARTBEAT" : "STALE HEARTBEAT"
+      : "NO HEARTBEAT";
 
   return (
     <main className="st-environment-page">
