@@ -3630,3 +3630,45 @@ body { background: #f5f4f0; color: #20262b; }
   .st-public-observatory__access-grid { grid-template-columns: 1fr; gap: 12px; }
   .st-public-observatory__mission { grid-template-columns: 1fr; padding: 20px 16px; }
 }
+
+
+/* Observatory public viewer controls and provider fallback */
+.st-public-observatory__player:fullscreen {
+  display: grid;
+  width: 100vw;
+  height: 100vh;
+  aspect-ratio: auto;
+  background: #050709;
+}
+.st-public-observatory__player:fullscreen iframe {
+  width: 100%;
+  height: 100%;
+}
+.st-public-observatory__player-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.st-public-observatory__player-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #c6a478;
+  cursor: pointer;
+  font: 600 9px var(--font-instrument);
+  letter-spacing: .05em;
+}
+.st-public-observatory__player-actions button:hover,
+.st-public-observatory__player-actions a:hover {
+  color: #f0d4ad;
+}
+.st-public-observatory__player-help {
+  margin: 8px 1px 0;
+  color: #9fa9aa;
+  font-size: 9px;
+  line-height: 1.65;
+}
