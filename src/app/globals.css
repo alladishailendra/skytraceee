@@ -3140,3 +3140,115 @@ body { background: #f5f4f0; color: #20262b; }
 .st-live-route-refresh { display:inline-flex;align-items:center;gap:7px;color:#88a99b;font:6px var(--font-instrument);letter-spacing:.1em;white-space:nowrap; }
 .st-live-route-refresh i { width:6px;height:6px;border-radius:50%;background:#83ad98;box-shadow:0 0 10px #83ad9855; }
 .st-analytics-window .st-live-route-refresh { margin-top:8px; }
+
+
+/* SKYTRACE / Remote Observatory */
+.st-observatory-site-row__devices a { display:inline-flex;align-items:center;gap:6px;margin-top:10px;color:#a8c8d3;font:6px var(--font-instrument);letter-spacing:.07em;white-space:nowrap; }
+.st-remote-observatory { max-width:1460px;margin:0 auto; }
+.st-remote-back { display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 0;border-bottom:1px solid var(--border);color:#728392;font:6px var(--font-instrument);letter-spacing:.1em; }
+.st-remote-back a { display:inline-flex;align-items:center;gap:7px;color:#a8c5d0; }
+.st-remote-hero { padding:24px 0 29px;border-bottom:1px solid var(--border); }
+.st-remote-hero > span,.st-remote-section-heading > div > span { color:#c9a477;font:7px var(--font-instrument);letter-spacing:.15em; }
+.st-remote-hero h1 { margin-top:62px;color:#edf1f5;font-size:clamp(3.2rem,6vw,5.9rem);font-weight:430;line-height:.92;letter-spacing:-.08em; }
+.st-remote-hero h1 em,.st-remote-section-heading h2 em { color:#91a8b4;font:italic 400 .96em var(--font-display); }
+.st-remote-hero > p { max-width:760px;margin-top:17px;color:#8f9ca8;font-size:10px;line-height:1.9; }
+.st-remote-hero__meta { display:flex;gap:9px 20px;flex-wrap:wrap;margin-top:28px;padding-top:12px;border-top:1px solid var(--border);color:#82909c;font:6px var(--font-instrument);letter-spacing:.08em; }
+.st-remote-hero__meta span { display:inline-flex;align-items:center;gap:6px; }
+.st-remote-hero__meta svg { color:#9bb7c2; }
+.st-remote-alert { margin-top:15px;padding:12px 14px;border:1px solid var(--border);background:#101923;color:#aab8c1;font-size:9px;line-height:1.8; }
+.st-remote-alert strong { display:block;margin-bottom:5px;font:7px var(--font-instrument);letter-spacing:.1em; }
+.st-remote-alert.is-warning { border-color:rgba(201,164,119,.35);color:#c9b18e; }
+.st-remote-alert.is-error { border-color:rgba(210,115,115,.35);color:#d89e9e; }
+.st-remote-alert.is-success { border-color:rgba(111,171,139,.3);color:#9ec9ad; }
+.st-remote-station-strip { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:19px;border:1px solid var(--border);background:var(--border); }
+.st-remote-station-strip > div { min-width:0;padding:13px;background:#0d141d; }
+.st-remote-station-strip span,.st-remote-agent-facts span,.st-remote-mount-status span { display:block;color:#788997;font:6px var(--font-instrument);letter-spacing:.08em; }
+.st-remote-station-strip strong { display:block;margin-top:8px;overflow-wrap:anywhere;color:#d1dce1;font-size:9px;font-weight:500; }
+.st-remote-connect,.st-remote-viewer,.st-remote-control,.st-remote-setup { padding:33px 0;border-bottom:1px solid var(--border); }
+.st-remote-section-heading { display:flex;justify-content:space-between;align-items:end;gap:14px;margin-bottom:17px; }
+.st-remote-section-heading h2 { margin-top:8px;color:#e4ebef;font-size:clamp(1.7rem,3vw,2.3rem);font-weight:430;letter-spacing:-.06em; }
+.st-remote-section-heading > svg { color:#9bb7c2; }
+.st-remote-agent-picker { display:flex;align-items:center;gap:9px;margin-bottom:13px;padding:12px;border:1px solid var(--border);background:#0d141d; }
+.st-remote-agent-picker label { color:#8494a1;font:6px var(--font-instrument);letter-spacing:.09em; }
+.st-remote-agent-picker select { min-width:180px;max-width:100%;margin-left:auto;padding:8px;border:1px solid var(--border-strong);background:#101923;color:#dbe3e7;font-size:9px; }
+.st-remote-agent-picker > strong { color:#a9b8c2;font:7px var(--font-instrument);text-transform:uppercase; }
+.st-remote-status-dot,.st-remote-refresh-label i { width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#687785; }
+.st-remote-status-dot.is-online { background:#83ad98;box-shadow:0 0 10px #83ad9855; }
+.st-remote-status-dot.is-error { background:#c67c7c; }
+.st-remote-register { display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(150px,1fr) auto;gap:10px;align-items:end;padding:14px;border:1px solid var(--border);background:#0c131c; }
+.st-remote-register label,.st-remote-register__protocol { display:flex;flex-direction:column;gap:7px;min-width:0; }
+.st-remote-register label > span,.st-remote-register__protocol > span,.st-remote-camera-side label > span,.st-remote-coordinate-fields label > span { color:#8393a0;font:6px var(--font-instrument);letter-spacing:.08em; }
+.st-remote-register input,.st-remote-camera-side input,.st-remote-coordinate-fields input { width:100%;min-height:38px;padding:0 10px;border:1px solid var(--border-strong);background:#101923;color:#dce4e8;font-size:10px; }
+.st-remote-register__protocol strong { color:#c9d7dd;font:8px var(--font-instrument); }
+.st-remote-register__protocol small { color:#6e7d8c;font-size:8px; }
+.st-remote-register button,.st-remote-camera-side button,.st-remote-slew-form > button,.st-remote-safety-actions > button { display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:39px;padding:0 13px;border:1px solid #678c9a;background:#17303a;color:#d1e1e7;font:7px var(--font-instrument);letter-spacing:.07em; }
+.st-remote-register button:disabled,.st-remote-camera-side button:disabled,.st-remote-slew-form > button:disabled,.st-remote-safety-actions > button:disabled { opacity:.42;cursor:not-allowed; }
+.st-remote-token { display:grid;grid-template-columns:1fr auto;gap:11px;margin-top:12px;padding:15px;border:1px solid rgba(131,173,152,.3);background:#0d1918; }
+.st-remote-token > div { display:flex;gap:10px;grid-column:1/-1;color:#9fc5ac; }
+.st-remote-token > div strong { color:#d5e7db;font-size:10px;font-weight:550; }
+.st-remote-token p { margin-top:4px;color:#8ba89a;font-size:8px;line-height:1.7; }
+.st-remote-token code { min-width:0;overflow-wrap:anywhere;padding:9px;border:1px solid rgba(131,173,152,.2);background:#08110f;color:#bfe0c9;font:8px/1.7 var(--font-mono); }
+.st-remote-token button { display:inline-flex;align-items:center;gap:7px;padding:0 12px;border:1px solid rgba(131,173,152,.35);color:#b8d7c2;font:7px var(--font-instrument); }
+.st-remote-agent-facts { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:13px; }
+.st-remote-agent-facts > div { min-width:0;padding:12px;border:1px solid var(--border);background:#0d141d; }
+.st-remote-agent-facts strong { display:block;margin-top:7px;overflow-wrap:anywhere;color:#b9c7ce;font-size:8px;font-weight:450;line-height:1.7; }
+.st-remote-refresh-label { display:inline-flex;align-items:center;gap:7px;color:#88a99b;font:6px var(--font-instrument);letter-spacing:.08em;white-space:nowrap; }
+.st-remote-refresh-label i { background:#83ad98;box-shadow:0 0 10px #83ad9855; }
+.st-remote-camera-layout { display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:12px; }
+.st-remote-camera-frame { position:relative;display:grid;place-items:center;min-height:380px;overflow:hidden;border:1px solid var(--border);background:radial-gradient(ellipse at 50% 48%,#17232d 0,#090e14 65%); }
+.st-remote-camera-frame img { display:block;width:100%;max-height:660px;object-fit:contain; }
+.st-remote-camera-empty { display:flex;flex-direction:column;align-items:center;gap:11px;max-width:340px;padding:24px;text-align:center;color:#718492; }
+.st-remote-camera-empty strong { color:#b7c6ce;font:7px var(--font-instrument);letter-spacing:.1em; }
+.st-remote-camera-empty p { color:#788896;font-size:8px;line-height:1.8; }
+.st-remote-camera-overlay { position:absolute;right:0;bottom:0;left:0;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;background:rgba(4,9,14,.82);color:#9eabb4;font:6px var(--font-instrument);letter-spacing:.06em; }
+.st-remote-camera-overlay span:first-child { display:inline-flex;align-items:center;gap:7px; }
+.st-remote-camera-overlay i { width:6px;height:6px;border-radius:50%;background:#83ad98; }
+.st-remote-camera-side { display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--border);background:#0c131c; }
+.st-remote-camera-side > div { display:flex;flex-direction:column;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--border); }
+.st-remote-camera-side > div span { color:#788997;font:6px var(--font-instrument);letter-spacing:.08em; }
+.st-remote-camera-side > div strong { color:#b6c4cc;font:8px var(--font-instrument);line-height:1.7; }
+.st-remote-camera-side strong.is-positive,.st-remote-mount-status strong.is-positive { color:#a2c8ad; }
+.st-remote-camera-side button.is-secondary,.st-remote-safety-actions > button.is-secondary { background:transparent;border-color:var(--border-strong);color:#b7c5cd; }
+.st-remote-camera-side label { display:flex;flex-direction:column;gap:7px; }
+.st-remote-camera-side > small { color:#738291;font-size:7px;line-height:1.8; }
+.st-remote-mount-status { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;border:1px solid var(--border);background:var(--border); }
+.st-remote-mount-status > div { min-width:0;padding:13px;background:#0d141d; }
+.st-remote-mount-status strong { display:block;margin-top:7px;overflow-wrap:anywhere;color:#c1cdd3;font:8px var(--font-instrument); }
+.st-remote-command-grid { display:grid;grid-template-columns:1.2fr .8fr;gap:12px;margin-top:13px; }
+.st-remote-slew-form,.st-remote-safety-actions { display:flex;flex-direction:column;gap:12px;min-width:0;padding:17px;border:1px solid var(--border);background:#0c131c; }
+.st-remote-slew-form h3,.st-remote-safety-actions h3 { color:#dce5e9;font-size:12px;font-weight:550; }
+.st-remote-slew-form p,.st-remote-safety-actions p { color:#84929e;font-size:8px;line-height:1.8; }
+.st-remote-coordinate-fields { display:grid;grid-template-columns:1fr 1fr;gap:9px; }
+.st-remote-coordinate-fields label { display:flex;flex-direction:column;gap:7px;min-width:0; }
+.st-remote-confirm { display:flex;align-items:flex-start;gap:9px;color:#a6b5be;font-size:8px;line-height:1.7; }
+.st-remote-confirm input { flex:0 0 auto;margin-top:2px;accent-color:#83ad98; }
+.st-remote-safety-note { display:flex;gap:9px;margin-top:5px;padding:12px;border:1px solid rgba(201,164,119,.2);color:#c4aa85; }
+.st-remote-safety-note span { color:#9e927d;font-size:7px;line-height:1.8; }
+.st-remote-setup > ol { display:flex;flex-direction:column;gap:11px;margin:0;padding-left:21px;color:#8998a4;font-size:9px;line-height:1.8; }
+.st-remote-setup > ol code,.st-remote-setup > p code { color:#c5d5dc;font-family:var(--font-mono);font-size:8px; }
+.st-remote-setup > ol a,.st-remote-setup-links a { display:inline-flex;align-items:center;gap:5px;color:#a8c5d0; }
+.st-remote-setup > p { color:#8998a4;font-size:9px;line-height:1.8; }
+.st-remote-setup-links { display:flex;gap:10px 17px;flex-wrap:wrap;margin-top:17px;padding-top:12px;border-top:1px solid var(--border);font:7px var(--font-instrument); }
+.st-remote-footnote { display:flex;align-items:flex-start;gap:10px;margin:17px 0 6px;color:#80909d; }
+.st-remote-footnote svg { flex:0 0 auto;color:#9bb7c2; }
+.st-remote-footnote p { max-width:1100px;font-size:8px;line-height:1.9; }
+.st-remote-spin { animation:st-device-rotate .8s linear infinite; }
+@media(max-width:900px) {
+  .st-remote-station-strip { grid-template-columns:1fr 1fr; }
+  .st-remote-camera-layout { grid-template-columns:1fr; }
+  .st-remote-camera-side { display:grid;grid-template-columns:1fr 1fr; }
+  .st-remote-camera-side > small { grid-column:1/-1; }
+  .st-remote-command-grid { grid-template-columns:1fr; }
+}
+@media(max-width:620px) {
+  .st-remote-hero h1 { margin-top:42px;font-size:3.8rem; }
+  .st-remote-register { grid-template-columns:1fr; }
+  .st-remote-agent-facts,.st-remote-mount-status { grid-template-columns:1fr 1fr; }
+  .st-remote-camera-frame { min-height:260px; }
+  .st-remote-camera-side { grid-template-columns:1fr; }
+  .st-remote-coordinate-fields { grid-template-columns:1fr; }
+  .st-remote-station-strip { grid-template-columns:1fr 1fr; }
+  .st-remote-token { grid-template-columns:1fr; }
+  .st-remote-token > div { grid-column:auto; }
+}
+@media(prefers-reduced-motion:reduce) { .st-remote-spin { animation:none !important; } }
