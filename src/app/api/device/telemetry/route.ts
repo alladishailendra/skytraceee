@@ -190,3 +190,66 @@ export async function POST(request: NextRequest) {
     }, { status: 400 });
   }
 }
+
+export async function GET(request: NextRequest) {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  }
+
+  const params = request.nextUrl.searchParams;
+  const requestedDeviceId = params.get("deviceId");
+  const requestedLimit = Number(params.get("limit") || "120");
+  const limit = Number.isInteger(requestedLimit) ? Math.min(300, Math.max(1, requestedLimit)) : 120;
+
+  let devicesQuery = supabase
+    .from("devices")
+    .select("id,name,device_type,hardware_id,status,last_seen_at,connection_type")
+    .eq("owner_id", user.id)
+    .order("updated_at", { ascending: false })
+    .limit(50);
+
+  if (requestedDeviceId) {
+    if (!UUID_PATTERN.test(requestedDeviceId)) {
+      return NextResponse.json({ error: "Invalid device identifier." }, { status: 400 });
+    }
+    devicesQuery = devicesQuery.eq("id", requestedDeviceId);
+  }
+
+  const { data: devices, error: devicesError } = await devicesQuery;
+  if (devicesError) {
+    return NextResponse.json({ error: "Could not retrieve the account's device inventory." }, { status: 500 });
+  }
+
+  const deviceIds = (devices ?? []).map((device) => device.id);
+  if (deviceIds.length === 0) {
+    return NextResponse.json({
+      success: true,
+      devices: [],
+      readings: [],
+      retrievedAt: new Date().toISOString(),
+    });
+  }
+
+  const { data: readings, error: readingsError } = await supabase
+    .from("sensor_readings")
+    .select("id,device_id,recorded_at,temperature_c,humidity_percent,pressure_hpa,light_lux,sky_brightness,cloud_estimate_percent,wind_speed_ms,rain_detected,battery_voltage,payload")
+    .in("device_id", deviceIds)
+    .order("recorded_at", { ascending: false })
+    .limit(limit);
+
+  if (readingsError) {
+    return NextResponse.json({ error: "Could not retrieve stored environmental readings." }, { status: 500 });
+  }
+
+  return NextResponse.json({
+    success: true,
+    devices: devices ?? [],
+    readings: readings ?? [],
+    retrievedAt: new Date().toISOString(),
+  }, {
+    headers: { "Cache-Control": "private, no-store" },
+  });
+}

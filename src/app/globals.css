@@ -2984,3 +2984,122 @@ body { background: #f5f4f0; color: #20262b; }
   .st-device-extra-grid strong { text-align:left; }
   .st-device-log-row { grid-template-columns:1fr;gap:6px; }
 }
+
+
+/* SKYTRACE / Environmental telemetry */
+.st-environment-page { max-width:1460px;margin:0 auto; }
+.st-environment-hero { padding:17px 0 27px;border-bottom:1px solid var(--border); }
+.st-environment-eyebrow,.st-events-hero > span,.st-observation-workspace__hero > span { color:#c9a477;font:7px var(--font-instrument);letter-spacing:.15em; }
+.st-environment-overline,.st-events-hero > p:first-of-type,.st-observation-workspace__hero > p:first-of-type { margin-top:63px;color:#8ba2af;font:7px var(--font-instrument);letter-spacing:.16em; }
+.st-environment-hero h1,.st-events-hero h1,.st-observation-workspace__hero h1 { margin-top:14px;color:#edf1f5;font-size:clamp(3.2rem,6vw,5.7rem);font-weight:430;line-height:.92;letter-spacing:-.08em; }
+.st-environment-hero h1 em,.st-events-hero h1 em,.st-observation-workspace__hero h1 em { color:#91a8b4;font:italic 400 .96em var(--font-display); }
+.st-environment-intro,.st-events-intro,.st-observation-workspace__intro { max-width:700px;margin-top:17px;color:#8f9ca8;font-size:10px;line-height:1.9; }
+.st-environment-hero__footer,.st-events-hero > div,.st-observation-workspace__hero > div { display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:32px;padding-top:12px;border-top:1px solid var(--border);color:#82909c;font:6px var(--font-instrument);letter-spacing:.1em; }
+.st-environment-warning,.st-events-warning,.st-observation-workspace__warning { margin-top:16px;padding:12px 0;border-top:1px solid rgba(201,164,119,.24);border-bottom:1px solid rgba(201,164,119,.24);color:#cbb18e;font-size:9px; }
+.st-environment-controls { display:flex;align-items:end;gap:15px;flex-wrap:wrap;padding:23px 0;border-bottom:1px solid var(--border); }
+.st-environment-controls label { display:flex;flex-direction:column;gap:7px;min-width:230px; }
+.st-environment-controls label span,.st-environment-controls__status,.st-environment-controls button { color:#8795a1;font:7px var(--font-instrument);letter-spacing:.09em; }
+.st-environment-controls select { min-height:39px;padding:0 11px;border:1px solid var(--border-strong);background:#0d1520;color:#dbe2e8;font-size:10px; }
+.st-environment-controls__status { display:flex;align-items:center;gap:8px;min-height:39px; }
+.st-environment-controls__status i { width:7px;height:7px;border-radius:50%;background:#6b7682; }
+.st-environment-controls__status i.is-recent { background:#83ad98;box-shadow:0 0 12px #83ad9866; }
+.st-environment-controls__status strong { color:#b8c4cb;font-weight:500; }
+.st-environment-controls__status span { color:#667687; }
+.st-environment-controls button { display:flex;align-items:center;gap:8px;min-height:39px;margin-left:auto;padding:0 13px;border:1px solid var(--border-strong);color:#b6c5cc; }
+.st-environment-metrics { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:25px;border:1px solid var(--border);background:var(--border); }
+.st-environment-metrics article { min-height:128px;padding:17px;background:#0d141d; }
+.st-environment-metrics article > span { display:flex;align-items:center;gap:7px;color:#8998a4;font:7px var(--font-instrument);letter-spacing:.08em; }
+.st-environment-metrics article > span svg { color:#9bb7c2; }
+.st-environment-metrics article strong { display:block;margin-top:14px;color:#e2e9ed;font-size:27px;font-weight:420;letter-spacing:-.06em; }
+.st-environment-metrics article small { display:block;margin-top:4px;color:#667687;font-size:8px; }
+.st-environment-trends,.st-environment-latest { padding:34px 0;border-bottom:1px solid var(--border); }
+.st-environment-section-head { display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:18px; }
+.st-environment-section-head > div > span { color:#c9a477;font:7px var(--font-instrument);letter-spacing:.13em; }
+.st-environment-section-head h2 { margin-top:9px;color:#e4ebef;font-size:clamp(1.7rem,3vw,2.3rem);font-weight:430;letter-spacing:-.06em; }
+.st-environment-section-head h2 em { color:#91a8b4;font:italic 400 .97em var(--font-display); }
+.st-environment-section-head > span { color:#748392;font:6px var(--font-instrument);letter-spacing:.1em; }
+.st-environment-trend-grid { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
+.st-environment-trend { padding:16px;border:1px solid var(--border);background:#0c131c; }
+.st-environment-trend__head { display:flex;justify-content:space-between;gap:10px;color:#83919e;font:7px var(--font-instrument);letter-spacing:.09em; }
+.st-environment-trend__head strong { color:#d4dfe4;font-size:12px;font-weight:500;letter-spacing:0; }
+.st-environment-trend svg { display:block;width:100%;height:70px;margin-top:10px; }
+.st-environment-trend__base { fill:none;stroke:rgba(177,190,207,.15);stroke-width:1; }
+.st-environment-trend__line { fill:none;stroke:#8eb8c8;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
+.st-environment-trend__empty { display:grid;place-items:center;height:70px;margin-top:10px;color:#687788;font-size:8px; }
+.st-environment-table { overflow-x:auto;border-top:1px solid var(--border); }
+.st-environment-table__head,.st-environment-table__row { display:grid;grid-template-columns:2fr repeat(4,minmax(90px,1fr));gap:12px;min-width:720px;padding:12px 0;border-bottom:1px solid var(--border);align-items:center; }
+.st-environment-table__head { color:#748392;font:6px var(--font-instrument);letter-spacing:.08em; }
+.st-environment-table__row > span { color:#83919c;font-size:8px; }
+.st-environment-table__row > strong { color:#c6d1d7;font:9px var(--font-instrument);font-weight:500; }
+.st-environment-no-data { padding:22px 0;border-top:1px solid var(--border);color:#8795a1;font-size:9px;line-height:1.8; }
+.st-environment-empty { display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:25px;padding:25px;border:1px solid var(--border);background:#0d141d; }
+.st-environment-empty > svg { color:#9bb7c2; }
+.st-environment-empty > span { color:#c9a477;font:7px var(--font-instrument);letter-spacing:.13em; }
+.st-environment-empty h2 { color:#e3eaee;font-size:22px;font-weight:430;letter-spacing:-.05em; }
+.st-environment-empty p,.st-environment-method { max-width:850px;color:#8795a1;font-size:9px;line-height:1.85; }
+.st-environment-empty a { display:inline-flex;align-items:center;gap:7px;margin-top:8px;color:#a8c7d2;font:7px var(--font-instrument);letter-spacing:.08em; }
+.st-environment-method { margin-top:18px;color:#657486;font-size:8px; }
+.st-environment-spin { animation:st-device-rotate .8s linear infinite; }
+
+/* SKYTRACE / Observation capture workspace */
+.st-observation-workspace { max-width:1460px;margin:0 auto; }
+.st-observation-workspace__hero { padding:17px 0 27px;border-bottom:1px solid var(--border); }
+.st-observation-workspace__capture { padding:34px 0;border-bottom:1px solid var(--border); }
+.st-observation-workspace__capture > div:first-child > span,.st-observation-workspace__section-head > div > span { color:#c9a477;font:7px var(--font-instrument);letter-spacing:.14em; }
+.st-observation-workspace__capture > div:first-child h2,.st-observation-workspace__section-head h2 { margin-top:9px;color:#e4ebef;font-size:clamp(1.6rem,3vw,2.3rem);font-weight:430;letter-spacing:-.06em; }
+.st-observation-workspace__capture > div:first-child h2 em,.st-observation-workspace__section-head h2 em { color:#91a8b4;font:italic 400 .97em var(--font-display); }
+.st-observation-workspace__capture > div:first-child p { margin-top:6px;color:#8996a2;font-size:9px;line-height:1.8; }
+.st-observation-workspace__capture .st-observation-capture { margin-top:18px; }
+.st-observation-workspace__recent { padding:34px 0;border-bottom:1px solid var(--border); }
+.st-observation-workspace__section-head { display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:17px; }
+.st-observation-workspace__section-head > a { display:flex;align-items:center;gap:6px;color:#a7c4cf;font:7px var(--font-instrument);letter-spacing:.08em; }
+.st-observation-workspace__list { border-top:1px solid var(--border); }
+.st-observation-workspace__list article { display:grid;grid-template-columns:28px minmax(0,1fr) 28px;gap:12px;padding:17px 0;border-bottom:1px solid var(--border); }
+.st-observation-workspace__index { color:#b69e7e;font:7px var(--font-instrument); }
+.st-observation-workspace__list h3 { color:#dbe4e8;font-size:11px;font-weight:550; }
+.st-observation-workspace__list p { margin-top:5px;color:#8996a2;font-size:8px;line-height:1.7; }
+.st-observation-workspace__list small { display:block;margin-top:9px;color:#758493;font:6px var(--font-instrument);letter-spacing:.05em; }
+.st-observation-workspace__metadata { display:flex;gap:8px 14px;flex-wrap:wrap;margin-top:9px;color:#a9bac2;font:6px var(--font-instrument);letter-spacing:.06em; }
+.st-observation-workspace__kind { display:grid;place-items:center;color:#8faeba; }
+.st-observation-workspace__empty { display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:22px 0;border-top:1px solid var(--border);color:#8996a2;font-size:9px; }
+.st-observation-workspace__empty svg { color:#9bb7c2; }
+.st-observation-workspace__empty strong { color:#cbd7dd;font-size:10px; }
+.st-observation-workspace__empty p { color:#83919d; }
+.st-observation-workspace__note { max-width:950px;margin:17px 0;color:#657486;font-size:8px;line-height:1.85; }
+
+/* SKYTRACE / Astronomical event register */
+.st-events-page { max-width:1460px;margin:0 auto; }
+.st-events-hero { padding:17px 0 27px;border-bottom:1px solid var(--border); }
+.st-events-upcoming,.st-events-recent { padding:34px 0;border-bottom:1px solid var(--border); }
+.st-events-section-head { display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:18px; }
+.st-events-section-head > div > span { color:#c9a477;font:7px var(--font-instrument);letter-spacing:.14em; }
+.st-events-section-head h2 { margin-top:9px;color:#e4ebef;font-size:clamp(1.7rem,3vw,2.3rem);font-weight:430;letter-spacing:-.06em; }
+.st-events-section-head h2 em { color:#91a8b4;font:italic 400 .97em var(--font-display); }
+.st-events-section-head > svg { color:#9bb7c2; }
+.st-events-empty { display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:24px;border:1px solid var(--border);background:#0d141d; }
+.st-events-empty > svg { color:#9bb7c2; }
+.st-events-empty h3 { color:#dfe7eb;font-size:15px;font-weight:500; }
+.st-events-empty p { max-width:760px;color:#8996a2;font-size:9px;line-height:1.85; }
+.st-events-list { border-top:1px solid var(--border); }
+.st-events-row { display:grid;grid-template-columns:30px minmax(0,1fr) 28px;gap:14px;padding:18px 0;border-bottom:1px solid var(--border); }
+.st-events-row__index { padding-top:3px;color:#b69e7e;font:7px var(--font-instrument); }
+.st-events-row__main > div { display:flex;gap:10px;flex-wrap:wrap;color:#9a8d78;font:6px var(--font-instrument);letter-spacing:.09em; }
+.st-events-row__main h3 { margin-top:8px;color:#dce5e9;font-size:13px;font-weight:550; }
+.st-events-row__main p { margin-top:6px;color:#8996a2;font-size:9px;line-height:1.8; }
+.st-events-row__main small { display:block;margin-top:9px;color:#7d8b99;font:6px var(--font-instrument);line-height:1.7;letter-spacing:.04em; }
+.st-events-row__main a { display:inline-flex;align-items:center;gap:6px;margin-top:10px;color:#a7c4cf;font:6px var(--font-instrument);letter-spacing:.08em; }
+.st-events-row__icon { color:#8daab6;margin-top:3px; }
+.st-events-recent__list { border-top:1px solid var(--border); }
+.st-events-recent__list article { display:grid;grid-template-columns:210px minmax(0,1fr) 140px;gap:14px;padding:13px 0;border-bottom:1px solid var(--border);align-items:center; }
+.st-events-recent__list span,.st-events-recent__list small { color:#7d8b99;font:6px var(--font-instrument);letter-spacing:.06em; }
+.st-events-recent__list strong { color:#cbd7dd;font-size:9px;font-weight:500; }
+.st-events-method { max-width:1000px;margin-top:18px;color:#657486;font-size:8px;line-height:1.85; }
+@media(max-width:760px) {
+  .st-environment-metrics { grid-template-columns:1fr 1fr; }
+  .st-environment-trend-grid { grid-template-columns:1fr; }
+  .st-environment-controls { align-items:stretch; }
+  .st-environment-controls label { flex:1;min-width:180px; }
+  .st-environment-controls button { margin-left:0; }
+  .st-events-recent__list article { grid-template-columns:1fr;gap:5px; }
+}
+@media(prefers-reduced-motion:reduce) { .st-environment-spin { animation:none !important; } }
