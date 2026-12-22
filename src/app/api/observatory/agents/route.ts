@@ -24,7 +24,11 @@ export async function GET(request: NextRequest) {
   let query = observatoryAgentReader(supabase).from("observatory_agents")
     .select("id,observatory_id,name,protocol,status,capabilities,mount_state,latest_frame_path,latest_frame_at,last_seen_at,last_error,created_at")
     .eq("owner_id", user.id);
-  query = agentId ? query.eq("id", agentId) : query.eq("observatory_id", observatoryId);
+  if (agentId) {
+    query = query.eq("id", agentId);
+  } else if (observatoryId) {
+    query = query.eq("observatory_id", observatoryId);
+  }
   const { data, error } = await query.order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: "Could not load observatory agents. Apply migration 005 first." }, { status: 503 });
 
