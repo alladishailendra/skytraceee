@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server";
 
+type UnknownRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is UnknownRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 export async function GET(request: Request) {
   const accept = request.headers.get("accept") || "application/json";
+
   try {
     const response = await fetch(
       "https://api.spaceflightnewsapi.net/v4/articles/?limit=30&ordering=-published_at",
@@ -15,18 +22,22 @@ export async function GET(request: Request) {
       );
     }
 
-    const payload = await response.json();
+    const payload: unknown = await response.json();
+    const rawResults = isRecord(payload) && Array.isArray(payload.results)
+      ? payload.results
+      : [];
 
-    const articles = (payload.results || [])
-      .filter((item: any) => item.title && item.url)
-      .map((item: any) => ({
-        id: String(item.id),
-        title: item.title,
-        summary: item.summary || "",
-        source: item.news_site || "Space News",
-        url: item.url,
-        image: item.image_url || null,
-        publishedAt: item.published_at,
+    const articles = rawResults
+      .filter(isRecord)
+      .filter((item) => typeof item.title === "string" && typeof item.url === "string")
+      .map((item) => ({
+        id: String(item.id ?? ""),
+        title: item.title as string,
+        summary: typeof item.summary === "string" ? item.summary : "",
+        source: typeof item.news_site === "string" ? item.news_site : "Space News",
+        url: item.url as string,
+        image: typeof item.image_url === "string" ? item.image_url : null,
+        publishedAt: typeof item.published_at === "string" ? item.published_at : "",
       }));
 
     return NextResponse.json(

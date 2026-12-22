@@ -82,7 +82,10 @@ export default function ExplorePage() {
   }, []);
 
   useEffect(() => {
-    void load("galaxy", 1, false);
+    const frame = window.requestAnimationFrame(() => {
+      void load("galaxy", 1, false);
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [load]);
 
   function search(event: FormEvent<HTMLFormElement>) {
@@ -109,7 +112,7 @@ export default function ExplorePage() {
           <p className="st-explorer-hero__overline">THE ARCHIVE IS AN OPEN DOOR</p>
           <h1>Follow your<br /><em>curiosity outward.</em></h1>
           <p className="st-explorer-hero__description">
-            Search NASA's public image and video collection. Discover missions,
+            Search NASA&apos;s public image and video collection. Discover missions,
             inspect image records and follow the source back to the original archive.
           </p>
 

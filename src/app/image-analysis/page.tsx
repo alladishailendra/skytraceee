@@ -78,21 +78,18 @@ export default function ImageAnalysisPage() {
   const fitsFrameRef = useRef<FitsPrimaryImage | null>(null);
 
   useEffect(() => {
-    if (!file) {
-      setPreview("");
-      setImageReady(false);
-      fitsFrameRef.current = null;
-      return;
-    }
-
-    if (isFitsFile(file.name)) {
-      return;
-    }
+    if (!file || isFitsFile(file.name)) return;
 
     const url = URL.createObjectURL(file);
-    setPreview(url);
-    setImageReady(false);
-    return () => URL.revokeObjectURL(url);
+    const frame = window.requestAnimationFrame(() => {
+      setPreview(url);
+      setImageReady(false);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      URL.revokeObjectURL(url);
+    };
   }, [file]);
 
   const sizeLabel = useMemo(() => file ? formatBytes(file.size) : "—", [file]);
