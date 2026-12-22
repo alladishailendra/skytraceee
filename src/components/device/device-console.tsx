@@ -121,6 +121,7 @@ function Trend({ rows, field, label, unit }: {
 export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
   const [selectedDeviceId, setSelectedDeviceId] = useState(devices[0]?.id ?? "");
   const [baudRate, setBaudRate] = useState("115200");
+  const [serialSupported, setSerialSupported] = useState(false);
   const [portOpen, setPortOpen] = useState(false);
   const [handshake, setHandshake] = useState(false);
   const [connecting, setConnecting] = useState(false);
@@ -137,10 +138,6 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
   const stopRequestedRef = useRef(false);
 
   const selectedDevice = devices.find((device) => device.id === selectedDeviceId) ?? null;
-  const serialApi = typeof navigator !== "undefined"
-    ? (navigator as Navigator & { serial?: SerialApiLike }).serial
-    : undefined;
-  const serialSupported = Boolean(serialApi);
   const selectedReadings = readings
     .filter((reading) => reading.device_id === selectedDeviceId)
     .slice()
@@ -225,7 +222,17 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
 
   async function readSerialPort(port: SerialPortLike, device: Device) {
     const reader = port.readable?.getReader();
-    if (!reader) throw new Error("The selected serial port does not expose a readable stream.");
+    if (!reader) {
+      setError("The selected serial port opened but did not provide a readable stream.");
+      try {
+        await port.close();
+      } catch {
+        // Ignore close errors from an incomplete serial session.
+      }
+      portRef.current = null;
+      setPortOpen(false);
+      return;
+    }
 
     readerRef.current = reader;
     const decoder = new TextDecoder();
@@ -280,6 +287,7 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
     setError("");
     setNotice("");
 
+    const serialApi = (navigator as Navigator & { serial?: SerialApiLike }).serial;
     if (!serialApi) {
       setError("Web Serial is unavailable in this browser. Use desktop Chrome or Edge over HTTPS, or open localhost during development.");
       return;
@@ -366,6 +374,13 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
       setError(cause instanceof Error ? cause.message : "Could not send the identification request.");
     }
   }
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      setSerialSupported(Boolean((navigator as Navigator & { serial?: SerialApiLike }).serial));
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     return () => {
