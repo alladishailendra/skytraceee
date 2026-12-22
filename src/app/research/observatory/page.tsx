@@ -122,7 +122,7 @@ export default async function ObservatoryPage() {
                   <div className="st-observatory-site-row__devices">
                     <strong>{stationDevices.length}</strong>
                     <span>ASSIGNED DEVICES</span>
-                    <Link href={"/research/observatory/" + station.id}>OPEN REMOTE OBSERVATORY <ArrowUpRight size={12} /></Link>
+                    <Link href={"/research/observatory/" + station.id}>OPEN MY STATION CONTROLS <ArrowUpRight size={12} /></Link>
                   </div>
                 </article>
               );
@@ -179,12 +179,13 @@ export default async function ObservatoryPage() {
       </section>
 
       <div className="st-observatory-note">
-        <strong>INTEGRATION STATUS</strong>
+        <strong>YOUR CONNECTED INSTRUMENTS</strong>
         <p>
-          Remote Observatory now supports an outbound ASCOM Alpaca agent, private JPEG frame delivery,
-          mount state reporting and a typed command queue. A registered agent is not the same as a
-          connected instrument: telescope and camera states only become live after the local agent is
-          installed and the actual Alpaca devices report connected.
+          Public feeds above are for genuine third-party viewing; they do not grant permission to
+          steer those observatories. For a telescope you own or are authorised to operate, register
+          its site and equipment below. Station controls can report real mount and camera status and
+          issue supported slew, abort or park commands only after the local ASCOM Alpaca bridge and
+          the actual instruments are connected. Registration alone does not mean a telescope is live.
         </p>
         <a href="/api/health" target="_blank" rel="noreferrer">Check database service health <ArrowUpRight size={13} /></a>
       </div>
