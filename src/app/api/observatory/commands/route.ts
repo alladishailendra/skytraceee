@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
 
   const { data: agent, error: agentError } = await observatoryAgentReader(supabase)
     .from("observatory_agents")
-    .select("id,observatory_id,owner_id,status,last_seen_at")
+    .select("id,observatory_id,owner_id,status,last_seen_at,mount_state")
     .eq("id", input.agentId)
     .eq("owner_id", user.id)
     .maybeSingle();
@@ -58,6 +58,18 @@ export async function POST(request: NextRequest) {
     : Number.POSITIVE_INFINITY;
   if (agent.status !== "online" || heartbeatAge > 15000) {
     return NextResponse.json({ error: "The observatory agent has no recent heartbeat. No movement or camera command was queued." }, { status: 409 });
+  }
+
+  const mountState = agent.mount_state && typeof agent.mount_state === "object"
+    ? agent.mount_state as Record<string, unknown>
+    : {};
+  const mountCommands = ["slew_equatorial", "abort_slew", "park"];
+  const cameraCommands = ["expose", "start_preview", "stop_preview"];
+  if (mountCommands.includes(String(commandType)) && mountState.connected !== true) {
+    return NextResponse.json({ error: "The local agent reports that the telescope mount is disconnected. No mount command was queued." }, { status: 409 });
+  }
+  if (cameraCommands.includes(String(commandType)) && mountState.cameraConnected !== true) {
+    return NextResponse.json({ error: "The local agent reports that the astronomy camera is disconnected. No camera command was queued." }, { status: 409 });
   }
 
   try {
