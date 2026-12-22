@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { ArrowUpRight, CalendarDays, Orbit } from "lucide-react";
+import { ArrowUpRight, CalendarDays, MapPin, Moon, Orbit, Sun } from "lucide-react";
 
 type EventRecord = {
   id: string;
@@ -15,6 +15,7 @@ type EventRecord = {
   attribution_text: string | null;
   last_synced_at: string | null;
 };
+
 type MoonPhaseEvent = {
   phase: string;
   year: number;
@@ -22,6 +23,21 @@ type MoonPhaseEvent = {
   day: number;
   time: string;
   sortAt: number;
+};
+
+type SkyPhenomenon = {
+  phenomenon: string;
+  time: string | null;
+};
+
+type LocalSkyData = {
+  siteName: string;
+  date: string;
+  timezone: string;
+  moonPhase: string | null;
+  illuminationPercent: number | null;
+  sun: SkyPhenomenon[];
+  moon: SkyPhenomenon[];
 };
 
 type UnknownRecord = Record<string, unknown>;
@@ -48,6 +64,41 @@ function trustedUrl(value: string | null) {
   }
 }
 
+function localDateAndOffset(now: Date, timeZone: string) {
+  const dateParts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const dateValues = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
+  const date = dateValues.year + "-" + dateValues.month + "-" + dateValues.day;
+
+  const zonePart = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    timeZoneName: "shortOffset",
+  }).formatToParts(now).find((part) => part.type === "timeZoneName")?.value ?? "GMT";
+  const offsetMatch = zonePart.match(/^GMT(?:(\+|-)(\d{1,2})(?::(\d{2}))?)?$/i);
+  if (!offsetMatch) throw new Error("Could not determine the observatory timezone offset.");
+
+  const sign = offsetMatch[1] === "-" ? -1 : 1;
+  const hours = Number(offsetMatch[2] ?? "0");
+  const minutes = Number(offsetMatch[3] ?? "0");
+  const offsetHours = sign * (hours + minutes / 60);
+  return { date, offsetHours };
+}
+
+function parsePhenomena(value: unknown): SkyPhenomenon[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).flatMap((item) => {
+    const phenomenon = typeof item.phen === "string" ? item.phen : "";
+    const time = typeof item.time === "string" && item.time.toLowerCase() !== "null"
+      ? item.time
+      : null;
+    return phenomenon ? [{ phenomenon, time }] : [];
+  });
+}
+
 export default async function EventsPage() {
   await connection();
   const supabase = await createClient();
@@ -63,7 +114,7 @@ export default async function EventsPage() {
   phaseUrl.searchParams.set("date", nowDate.getUTCFullYear() + "-" + (nowDate.getUTCMonth() + 1) + "-" + nowDate.getUTCDate());
   phaseUrl.searchParams.set("nump", "12");
 
-  const [upcomingResult, recentResult, phasesResponse] = await Promise.all([
+  const [upcomingResult, recentResult, phasesResponse, sitesResult] = await Promise.all([
     supabase
       .from("astronomical_events")
       .select("id,event_name,event_type,description,starts_at,ends_at,visibility_scope,source_url,attribution_text,last_synced_at")
@@ -80,6 +131,13 @@ export default async function EventsPage() {
       cache: "no-store",
       signal: AbortSignal.timeout(12000),
     }).catch(() => null),
+    supabase
+      .from("observatories")
+      .select("name,latitude,longitude,timezone,updated_at")
+      .not("latitude", "is", null)
+      .not("longitude", "is", null)
+      .order("updated_at", { ascending: false })
+      .limit(1),
   ]);
 
   let moonPhases: MoonPhaseEvent[] = [];
@@ -128,9 +186,65 @@ export default async function EventsPage() {
     }
   }
 
+  let localSky: LocalSkyData | null = null;
+  let localSkyError = "";
+  const observingSite = sitesResult.data?.[0] ?? null;
+
+  if (observingSite && observingSite.latitude !== null && observingSite.longitude !== null) {
+    const timezone = observingSite.timezone || "UTC";
+
+    try {
+      const local = localDateAndOffset(nowDate, timezone);
+      const skyUrl = new URL("https://aa.usno.navy.mil/api/rstt/oneday");
+      skyUrl.searchParams.set("date", local.date);
+      skyUrl.searchParams.set("coords", observingSite.latitude + ", " + observingSite.longitude);
+      skyUrl.searchParams.set("tz", String(local.offsetHours));
+
+      const skyResponse = await fetch(skyUrl, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(12000),
+      });
+
+      if (!skyResponse.ok) {
+        localSkyError = "The U.S. Naval Observatory daily sky calculation is temporarily unavailable.";
+      } else {
+        const skyPayload: unknown = await skyResponse.json();
+        const feature = isRecord(skyPayload) && isRecord(skyPayload.properties)
+          ? skyPayload.properties
+          : null;
+        const rawData = feature && isRecord(feature.data)
+          ? feature.data
+          : feature && Array.isArray(feature.data) && isRecord(feature.data[0])
+            ? feature.data[0]
+            : null;
+
+        if (!rawData || (typeof rawData.error === "string" && rawData.error)) {
+          localSkyError = rawData && typeof rawData.error === "string"
+            ? rawData.error
+            : "The U.S. Naval Observatory did not return a daily sky record.";
+        } else {
+          const illumination = Number(rawData.fracillum);
+          localSky = {
+            siteName: observingSite.name,
+            date: local.date,
+            timezone,
+            moonPhase: typeof rawData.curphase === "string" ? rawData.curphase : null,
+            illuminationPercent: Number.isFinite(illumination) ? Math.max(0, Math.min(1, illumination)) * 100 : null,
+            sun: parsePhenomena(rawData.sundata),
+            moon: parsePhenomena(rawData.moondata),
+          };
+        }
+      }
+    } catch (cause) {
+      localSkyError = cause instanceof Error
+        ? cause.message
+        : "The local Sun and Moon data could not be loaded.";
+    }
+  }
+
   const upcoming = (upcomingResult.data ?? []) as EventRecord[];
   const recent = (recentResult.data ?? []) as EventRecord[];
-  const queryError = upcomingResult.error || recentResult.error;
+  const queryError = upcomingResult.error || recentResult.error || sitesResult.error;
 
   return (
     <main className="st-events-page">
@@ -139,9 +253,9 @@ export default async function EventsPage() {
         <p>CELESTIAL TIMING · SOURCE-ATTRIBUTED EVENTS</p>
         <h1>Know when<br /><em>to look up.</em></h1>
         <p className="st-events-intro">
-          Browse astronomical events synchronized into your SKYTRACE event registry. Each event retains its source attribution and recorded time.
+          Browse astronomical timings for your observing site and source-attributed events synchronized into the SKYTRACE registry.
         </p>
-        <div><span>MOON PHASES {moonPhases.length} FOUND</span><span>DATABASE EVENTS {upcoming.length} UPCOMING</span><span>U.S. NAVAL OBSERVATORY / UT</span></div>
+        <div><span>MOON PHASES {moonPhases.length} FOUND</span><span>DATABASE EVENTS {upcoming.length} UPCOMING</span><span>US NAVAL OBSERVATORY / SOURCE DATA</span></div>
       </header>
 
       <section className="st-events-phases">
@@ -167,11 +281,54 @@ export default async function EventsPage() {
         <p className="st-events-source">Source: U.S. Naval Observatory Astronomical Applications API. Phase times are returned in Universal Time (UT). <a href="https://aa.usno.navy.mil/data/api" target="_blank" rel="noreferrer">API documentation <ArrowUpRight size={12} /></a></p>
       </section>
 
-      {queryError && <p className="st-events-warning" role="status">The astronomical event register could not be fully loaded. Check the connected database and event-source synchronization.</p>}
+      <section className="st-events-local-sky">
+        <div className="st-events-section-head">
+          <div><span>02 / YOUR OBSERVING SITE</span><h2>Tonight above <em>the horizon.</em></h2></div>
+          <MapPin size={24} />
+        </div>
+
+        {!observingSite ? (
+          <div className="st-events-empty">
+            <MapPin size={24} />
+            <h3>Add a site to calculate local sky times.</h3>
+            <p>Register an observatory with latitude, longitude and an IANA timezone. SKYTRACE will then calculate the Sun and Moon rise, set and twilight times for that location.</p>
+            <a href="/research/observatory">Open Observatory Network <ArrowUpRight size={14} /></a>
+          </div>
+        ) : localSkyError ? (
+          <p className="st-events-warning">{localSkyError}</p>
+        ) : localSky ? (
+          <>
+            <div className="st-events-local-meta">
+              <span><MapPin size={13} /> {localSky.siteName}</span>
+              <span>{localSky.date}</span>
+              <span>{localSky.timezone}</span>
+            </div>
+            <div className="st-events-local-grid">
+              <article>
+                <span><Sun size={15} /> SUN PHENOMENA</span>
+                {localSky.sun.length ? localSky.sun.map((item) => (
+                  <div key={item.phenomenon}><small>{item.phenomenon}</small><strong>{item.time ?? "No event today"}</strong></div>
+                )) : <p>No solar phenomena were returned for this date.</p>}
+              </article>
+              <article>
+                <span><Moon size={15} /> MOON PHENOMENA</span>
+                {localSky.moonPhase && <div><small>Current phase at local noon</small><strong>{localSky.moonPhase}</strong></div>}
+                {localSky.illuminationPercent !== null && <div><small>Illuminated fraction</small><strong>{localSky.illuminationPercent.toFixed(1)}%</strong></div>}
+                {localSky.moon.length ? localSky.moon.map((item) => (
+                  <div key={item.phenomenon}><small>{item.phenomenon}</small><strong>{item.time ?? "No event today"}</strong></div>
+                )) : <p>No lunar phenomena were returned for this date.</p>}
+              </article>
+            </div>
+          </>
+        ) : null}
+        <p className="st-events-source">Local rise, set, transit and civil-twilight times are calculated by the U.S. Naval Observatory for the saved site coordinates and timezone. <a href="https://aa.usno.navy.mil/data/api" target="_blank" rel="noreferrer">Calculation details <ArrowUpRight size={12} /></a></p>
+      </section>
+
+      {queryError && <p className="st-events-warning" role="status">The astronomical event registry could not be fully loaded. Check the connected database and observatory records.</p>}
 
       <section className="st-events-upcoming">
         <div className="st-events-section-head">
-          <div><span>02 / SYNCHRONIZED EVENT RECORDS</span><h2>On the <em>calendar.</em></h2></div>
+          <div><span>03 / SYNCHRONIZED EVENT RECORDS</span><h2>On the <em>calendar.</em></h2></div>
           <CalendarDays size={24} />
         </div>
 
@@ -206,7 +363,7 @@ export default async function EventsPage() {
 
       {recent.length > 0 && (
         <section className="st-events-recent">
-          <div className="st-events-section-head"><div><span>03 / RECENT</span><h2>Recently <em>started.</em></h2></div></div>
+          <div className="st-events-section-head"><div><span>04 / RECENT</span><h2>Recently <em>started.</em></h2></div></div>
           <div className="st-events-recent__list">
             {recent.map((event) => (
               <article key={event.id}><span>{dateLabel(event.starts_at)}</span><strong>{event.event_name}</strong><small>{event.event_type.replaceAll("_"," ")}</small></article>
@@ -215,7 +372,7 @@ export default async function EventsPage() {
         </section>
       )}
 
-      <p className="st-events-method">Source note: upcoming Moon phases are retrieved live from the U.S. Naval Observatory API and displayed in UT. Additional event records are read from the SKYTRACE astronomical_events table. The database event list requires its own source synchronization; an empty list means no future event records are currently available, not that the sky has no upcoming events.</p>
+      <p className="st-events-method">Source note: Moon phases and local Sun/Moon phenomena are retrieved or calculated by the U.S. Naval Observatory. Times are shown in the saved site's timezone when coordinates are available. Additional events are read from the SKYTRACE astronomical_events table; that event registry still needs separate source synchronization for eclipse and meteor-shower records.</p>
     </main>
   );
 }
