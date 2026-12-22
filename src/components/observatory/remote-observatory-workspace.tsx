@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowLeft, ArrowUpRight, Camera, CircleStop, Copy, Crosshair,
   ExternalLink, Image as ImageIcon, LoaderCircle, LockKeyhole, RadioTower,
@@ -253,9 +254,12 @@ export function RemoteObservatoryWorkspace({ station, devices, initialAgents, mi
             <div className="st-remote-camera-layout">
               <div className="st-remote-camera-frame">
                 {selectedAgent.frameUrl ? (
-                  <img
+                  <Image
                     src={selectedAgent.frameUrl + (selectedAgent.frameUrl.includes("?") ? "&" : "?") + "frame=" + encodeURIComponent(selectedAgent.latest_frame_at || "")}
                     alt="Latest frame captured by the connected observatory camera"
+                    width={1600}
+                    height={1000}
+                    unoptimized
                   />
                 ) : (
                   <div className="st-remote-camera-empty"><ImageIcon size={37} /><strong>NO CAMERA FRAME RECEIVED</strong><p>Connect an ASCOM Alpaca camera and start preview to receive real captured exposures here.</p></div>
