@@ -141,7 +141,7 @@ export default async function EventsPage() {
         <p className="st-events-intro">
           Browse astronomical events synchronized into your SKYTRACE event registry. Each event retains its source attribution and recorded time.
         </p>
-        <div><span>MOON PHASES {moonPhases.length} FOUND</span><span>DATABASE EVENTS {upcoming.length} UPCOMING</span><span>U.S. NAVAL OBSERVATORY / UT1</span></div>
+        <div><span>MOON PHASES {moonPhases.length} FOUND</span><span>DATABASE EVENTS {upcoming.length} UPCOMING</span><span>U.S. NAVAL OBSERVATORY / UT</span></div>
       </header>
 
       <section className="st-events-phases">
@@ -159,12 +159,12 @@ export default async function EventsPage() {
               <article key={phase.sortAt + "-" + phase.phase}>
                 <span>{String(index + 1).padStart(2,"0")}</span>
                 <div><strong>{phase.phase}</strong><small>{phase.year}-{String(phase.month).padStart(2,"0")}-{String(phase.day).padStart(2,"0")}</small></div>
-                <time>{phase.time} UT1</time>
+                <time>{phase.time} UT</time>
               </article>
             ))}
           </div>
         )}
-        <p className="st-events-source">Source: U.S. Naval Observatory Astronomical Applications API. Phase times are returned in Universal Time (UT1). <a href="https://aa.usno.navy.mil/data/api" target="_blank" rel="noreferrer">API documentation <ArrowUpRight size={12} /></a></p>
+        <p className="st-events-source">Source: U.S. Naval Observatory Astronomical Applications API. Phase times are returned in Universal Time (UT). <a href="https://aa.usno.navy.mil/data/api" target="_blank" rel="noreferrer">API documentation <ArrowUpRight size={12} /></a></p>
       </section>
 
       {queryError && <p className="st-events-warning" role="status">The astronomical event register could not be fully loaded. Check the connected database and event-source synchronization.</p>}
@@ -215,7 +215,7 @@ export default async function EventsPage() {
         </section>
       )}
 
-      <p className="st-events-method">Source note: upcoming Moon phases are retrieved live from the U.S. Naval Observatory API and displayed in UT1. Additional event records are read from the SKYTRACE astronomical_events table. The database event list requires its own source synchronization; an empty list means no future event records are currently available, not that the sky has no upcoming events.</p>
+      <p className="st-events-method">Source note: upcoming Moon phases are retrieved live from the U.S. Naval Observatory API and displayed in UT. Additional event records are read from the SKYTRACE astronomical_events table. The database event list requires its own source synchronization; an empty list means no future event records are currently available, not that the sky has no upcoming events.</p>
     </main>
   );
 }

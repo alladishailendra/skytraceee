@@ -3103,3 +3103,19 @@ body { background: #f5f4f0; color: #20262b; }
   .st-events-recent__list article { grid-template-columns:1fr;gap:5px; }
 }
 @media(prefers-reduced-motion:reduce) { .st-environment-spin { animation:none !important; } }
+
+
+/* SKYTRACE / live Moon phase calendar */
+.st-events-phases { padding:34px 0;border-bottom:1px solid var(--border); }
+.st-events-phase-list { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;border:1px solid var(--border);background:var(--border); }
+.st-events-phase-list article { display:flex;align-items:center;gap:12px;min-width:0;padding:15px;background:#0d141d; }
+.st-events-phase-list article > span { color:#b69e7e;font:7px var(--font-instrument); }
+.st-events-phase-list article > div { display:flex;flex-direction:column;gap:4px;min-width:0;flex:1; }
+.st-events-phase-list article strong { overflow:hidden;color:#dce5e9;font-size:10px;font-weight:550;text-overflow:ellipsis;white-space:nowrap; }
+.st-events-phase-list article small { color:#84929e;font:6px var(--font-instrument);letter-spacing:.05em; }
+.st-events-phase-list article time { color:#a5bbc5;font:7px var(--font-instrument);white-space:nowrap; }
+.st-events-empty-note { padding:17px 0;border-top:1px solid var(--border);color:#8795a1;font-size:9px; }
+.st-events-source { display:flex;gap:5px 12px;flex-wrap:wrap;margin-top:13px;color:#687889;font-size:8px;line-height:1.8; }
+.st-events-source a { display:inline-flex;align-items:center;gap:5px;color:#a7c4cf; }
+@media(max-width:900px) { .st-events-phase-list { grid-template-columns:1fr 1fr; } }
+@media(max-width:560px) { .st-events-phase-list { grid-template-columns:1fr; } }
