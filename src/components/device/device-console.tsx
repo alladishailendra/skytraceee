@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Activity, AlertTriangle, ArrowUpRight, Cable, CheckCircle2,
   CircleDot, Cpu, Gauge, Radio, RefreshCw, Thermometer,
@@ -435,7 +436,7 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
           <span>NO CONTROLLERS REGISTERED</span>
           <h2>Register your instrument first.</h2>
           <p>Create a device record in the Observatory Network. Then return here to open a physical USB serial connection.</p>
-          <a href="/research/observatory">Open Observatory Network <ArrowUpRight size={14} /></a>
+          <Link href="/research/observatory">Open Observatory Network <ArrowUpRight size={14} /></Link>
         </section>
       ) : (
         <>
