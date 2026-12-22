@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { createObservatoryAdminClient, isUuid } from "@/lib/observatory-agent";
+import { createObservatoryAdminClient, isUuid, observatoryAgentReader } from "@/lib/observatory-agent";
 
 export const runtime = "nodejs";
 
@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const agentId = request.nextUrl.searchParams.get("agentId");
   if (!agentId || !isUuid(agentId)) return NextResponse.json({ error: "A valid agentId is required." }, { status: 400 });
 
-  const { data: agent, error } = await (supabase as any)
+  const { data: agent, error } = await observatoryAgentReader(supabase)
     .from("observatory_agents")
     .select("latest_frame_path,latest_frame_at")
     .eq("id", agentId)
