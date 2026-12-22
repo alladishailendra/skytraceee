@@ -5,6 +5,7 @@ import {
   createObservatoryAdminClient,
   hashAgentToken,
   isUuid,
+  observatoryAgentReader,
 } from "@/lib/observatory-agent";
 
 export const runtime = "nodejs";
@@ -20,8 +21,7 @@ export async function GET(request: NextRequest) {
   if (observatoryId && !isUuid(observatoryId)) return NextResponse.json({ error: "Invalid observatory identifier." }, { status: 400 });
   if (!agentId && !observatoryId) return NextResponse.json({ error: "Provide agentId or observatoryId." }, { status: 400 });
 
-  const db = supabase as any;
-  let query = db.from("observatory_agents")
+  let query = observatoryAgentReader(supabase).from("observatory_agents")
     .select("id,observatory_id,name,protocol,status,capabilities,mount_state,latest_frame_path,latest_frame_at,last_seen_at,last_error,created_at")
     .eq("owner_id", user.id);
   query = agentId ? query.eq("id", agentId) : query.eq("observatory_id", observatoryId);
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
   if (error) return NextResponse.json({ error: "Could not load observatory agents. Apply migration 005 first." }, { status: 503 });
 
   const admin = createObservatoryAdminClient();
-  const agents = await Promise.all((data || []).map(async (agent: any) => {
+  const agents = await Promise.all((data || []).map(async (agent) => {
     let frameUrl: string | null = null;
     if (agent.latest_frame_path) {
       const { data: signed } = await admin.storage
