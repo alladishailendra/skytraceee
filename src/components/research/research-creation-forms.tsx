@@ -370,7 +370,7 @@ export function DeviceRegistration({ stations }: { stations: StationOption[] }) 
   const [type, setType] = useState("telescope");
   const [hardwareId, setHardwareId] = useState("");
   const [firmware, setFirmware] = useState("");
-  const [connection, setConnection] = useState("wifi");
+  const [connection, setConnection] = useState("serial");
   const [stationId, setStationId] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -447,6 +447,7 @@ export function DeviceRegistration({ stations }: { stations: StationOption[] }) 
           </Field>
           <Field label="CONNECTION TYPE">
             <select value={connection} onChange={(event) => setConnection(event.target.value)}>
+              <option value="serial">USB Serial</option>
               <option value="wifi">Wi-Fi</option>
               <option value="ethernet">Ethernet</option>
               <option value="bluetooth">Bluetooth</option>

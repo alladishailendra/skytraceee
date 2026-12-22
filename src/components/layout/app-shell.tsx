@@ -7,7 +7,7 @@ import type { ComponentType, KeyboardEvent as ReactKeyboardEvent, ReactNode } fr
 import {
   Aperture, Archive, ArrowUpRight, BarChart3,
   BrainCircuit, Command, Compass, Database, FlaskConical,
-  FolderKanban, Image as ImageIcon, Menu, Search, Settings, Telescope,
+  FolderKanban, Image as ImageIcon, Menu, Search, Settings, Telescope, Cable,
   X,
 } from "lucide-react";
 import { TabSessionGate } from "@/components/auth/tab-session-gate";
@@ -38,7 +38,8 @@ const navGroups: NavGroup[] = [
   {
     label: "OBSERVATION",
     items: [
-      { label: "Observatory Network", href: "/research/observatory", icon: Telescope, description: "Stations, devices and telemetry" },
+      { label: "Observatory Network", href: "/research/observatory", icon: Telescope, description: "Manage observing sites and instruments" },
+      { label: "Device Control", href: "/device", icon: Cable, description: "Connect controllers and inspect live telemetry" },
       { label: "Observation Archive", href: "/archive", icon: Archive, description: "Your recorded observations" },
     ],
   },
