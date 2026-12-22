@@ -49,13 +49,16 @@ export async function POST(request: NextRequest) {
 
   const { data: agent, error: agentError } = await (supabase as any)
     .from("observatory_agents")
-    .select("id,observatory_id,owner_id,status")
+    .select("id,observatory_id,owner_id,status,last_seen_at")
     .eq("id", input.agentId)
     .eq("owner_id", user.id)
     .maybeSingle();
   if (agentError || !agent) return NextResponse.json({ error: "Observatory agent not found in your account." }, { status: 404 });
-  if (agent.status !== "online" && commandType !== "abort_slew" && commandType !== "park") {
-    return NextResponse.json({ error: "The observatory agent is not online. No command was queued." }, { status: 409 });
+  const heartbeatAge = agent.last_seen_at
+    ? Date.now() - new Date(agent.last_seen_at).getTime()
+    : Number.POSITIVE_INFINITY;
+  if (agent.status !== "online" || heartbeatAge > 15000) {
+    return NextResponse.json({ error: "The observatory agent has no recent heartbeat. No movement or camera command was queued." }, { status: 409 });
   }
 
   try {
