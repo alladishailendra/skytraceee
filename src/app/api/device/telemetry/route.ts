@@ -68,6 +68,10 @@ export async function POST(request: NextRequest) {
   }
 
   const message = body.message;
+  if (JSON.stringify(message).length > 8192) {
+    return NextResponse.json({ error: "Device message exceeds the 8 KB limit." }, { status: 413 });
+  }
+
   const type = message.type;
   if (type !== "hello" && type !== "heartbeat" && type !== "telemetry" && type !== "disconnect") {
     return NextResponse.json({ error: "Unsupported SKYTRACE device message type." }, { status: 400 });
@@ -148,11 +152,6 @@ export async function POST(request: NextRequest) {
 
     if (!hasMeasurement) {
       return NextResponse.json({ error: "Telemetry must contain at least one supported sensor measurement." }, { status: 400 });
-    }
-
-    const payloadSize = JSON.stringify(message).length;
-    if (payloadSize > 8192) {
-      return NextResponse.json({ error: "Telemetry packet exceeds the 8 KB limit." }, { status: 413 });
     }
 
     const { data, error } = await supabase.rpc("ingest_device_telemetry", {
