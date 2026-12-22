@@ -6,7 +6,7 @@ import {
   Aperture, UserRound, ShieldCheck, Bell, SlidersHorizontal,
   Telescope, Database, LockKeyhole, LogOut, Save, Loader2,
   Check, ChevronRight, Mail, Globe2, Monitor, Download,
-  Fingerprint, CircleHelp, AlertCircle
+  Fingerprint, AlertCircle
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { SKYTRACE_TAB_SESSION } from "@/components/auth/tab-session-gate";
@@ -51,6 +51,48 @@ const fieldClass =
 
 const panelClass =
   "rounded-sm border border-white/[0.09] bg-[#0d1521]";
+
+function SectionHeading({ eyebrow, title, description }: {
+  eyebrow: string; title: string; description: string;
+}) {
+  return (
+    <div className="mb-7 border-b border-white/[0.08] pb-6">
+      <p className="text-[10px] font-semibold tracking-[0.2em] text-[#83b9c8]">
+        {eyebrow}
+      </p>
+      <h2 className="mt-2 text-xl font-semibold tracking-tight text-white">
+        {title}
+      </h2>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+        {description}
+      </p>
+    </div>
+  );
+}
+
+function Field({ label, hint, children }: {
+  label: string; hint?: string; children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <label className="text-xs font-medium text-slate-300">{label}</label>
+      {children}
+      {hint && <p className="mt-2 text-[11px] leading-5 text-slate-500">{hint}</p>}
+    </div>
+  );
+}
+
+function SaveButton({ saving, onClick, label = "Save changes" }: {
+  saving: boolean; onClick: () => void; label?: string;
+}) {
+  return (
+    <button onClick={onClick} disabled={saving}
+      className="inline-flex items-center gap-2 rounded-sm bg-[#1b5267] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#246b82] disabled:opacity-50">
+      {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+      {saving ? "Saving..." : label}
+    </button>
+  );
+}
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -239,48 +281,6 @@ export default function SettingsPage() {
   const activeItem = navigation.flatMap((g) => g.items).find((i) => i.id === active);
   const ActiveIcon = activeItem?.icon ?? UserRound;
 
-  function SectionHeading({ eyebrow, title, description }: {
-    eyebrow: string; title: string; description: string;
-  }) {
-    return (
-      <div className="mb-7 border-b border-white/[0.08] pb-6">
-        <p className="text-[10px] font-semibold tracking-[0.2em] text-[#83b9c8]">
-          {eyebrow}
-        </p>
-        <h2 className="mt-2 text-xl font-semibold tracking-tight text-white">
-          {title}
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
-          {description}
-        </p>
-      </div>
-    );
-  }
-
-  function Field({ label, hint, children }: {
-    label: string; hint?: string; children: React.ReactNode;
-  }) {
-    return (
-      <div>
-        <label className="text-xs font-medium text-slate-300">{label}</label>
-        {children}
-        {hint && <p className="mt-2 text-[11px] leading-5 text-slate-500">{hint}</p>}
-      </div>
-    );
-  }
-
-  function SaveButton({ onClick, label = "Save changes" }: {
-    onClick: () => void; label?: string;
-  }) {
-    return (
-      <button onClick={onClick} disabled={saving}
-        className="inline-flex items-center gap-2 rounded-sm bg-[#1b5267] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#246b82] disabled:opacity-50">
-        {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-        {saving ? "Saving..." : label}
-      </button>
-    );
-  }
-
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center gap-3 text-sm text-slate-400">
@@ -415,7 +415,7 @@ export default function SettingsPage() {
                 <Field label="Account identifier">
                   <input className={`${fieldClass} font-mono text-xs opacity-70`} value={userId} readOnly />
                 </Field>
-                <SaveButton onClick={saveProfile} />
+                <SaveButton saving={saving} onClick={saveProfile} />
               </div>
             </>
           )}
@@ -444,7 +444,7 @@ export default function SettingsPage() {
                     value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter new password" />
                 </Field>
-                <SaveButton onClick={updatePassword} label="Update password" />
+                <SaveButton saving={saving} onClick={updatePassword} label="Update password" />
               </div>
               <div className="mt-8 border-t border-white/[0.07] pt-6">
                 <p className="text-xs font-medium text-white">Password recovery</p>
@@ -491,7 +491,7 @@ export default function SettingsPage() {
                     <option>MM/DD/YYYY</option>
                   </select>
                 </Field>
-                <SaveButton onClick={savePreferences} />
+                <SaveButton saving={saving} onClick={savePreferences} />
                 <p className="text-[10px] text-slate-600">Preferences are currently stored in this browser. They are not yet synchronized across devices.</p>
               </div>
             </>
@@ -520,7 +520,7 @@ export default function SettingsPage() {
                   </div>
                 ))}
               </div>
-              <SaveButton onClick={savePreferences} />
+              <SaveButton saving={saving} onClick={savePreferences} />
               <p className="mt-4 text-[10px] text-slate-600">These settings store your notification preferences. Email and push delivery are not yet connected.</p>
             </>
           )}
@@ -545,7 +545,7 @@ export default function SettingsPage() {
                   <input className={fieldClass} value={deviceEndpoint}
                     onChange={(e) => setDeviceEndpoint(e.target.value)} placeholder="http://192.168.1.100" />
                 </Field>
-                <SaveButton onClick={savePreferences} label="Save station configuration" />
+                <SaveButton saving={saving} onClick={savePreferences} label="Save station configuration" />
               </div>
             </>
           )}
@@ -585,7 +585,7 @@ export default function SettingsPage() {
 
           <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-5">
             <p className="text-[10px] text-slate-600">SKYTRACE · Account configuration</p>
-            <p className="text-[10px] text-slate-600">Changes apply according to each section's storage status.</p>
+            <p className="text-[10px] text-slate-600">Changes apply according to each section&apos;s storage status.</p>
           </div>
         </main>
       </div>

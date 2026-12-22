@@ -81,7 +81,7 @@ export default async function ProjectsPage() {
           </div>
         )}
       </section>
-      <p className="st-research-disclaimer">Project records are stored in Supabase and governed by the signed-in user's row-level permissions. Project membership is created by the database owner-membership trigger.</p>
+      <p className="st-research-disclaimer">Project records are stored in Supabase and governed by the signed-in user&apos;s row-level permissions. Project membership is created by the database owner-membership trigger.</p>
     </main>
   );
 }

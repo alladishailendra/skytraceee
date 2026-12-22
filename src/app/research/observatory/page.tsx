@@ -51,7 +51,7 @@ export default async function ObservatoryPage() {
         <h1>Where science<br /><em>meets the sky.</em></h1>
         <p>
           Register the places where you observe, catalogue the equipment you
-          use and monitor each instrument's reported connection state.
+          use and monitor each instrument&apos;s reported connection state.
         </p>
         <div className="st-observatory-hero__footer">
           <span>OBSERVATORY NETWORK / EQUIPMENT REGISTER</span>

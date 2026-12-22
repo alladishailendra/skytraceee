@@ -180,7 +180,7 @@ export function MissionControlExperience(data: DashboardData) {
           <div>
             <span className="st-mission-eyebrow">02 / CELESTIAL CARTOGRAPHY</span>
             <h2>A field of <em>real stars.</em></h2>
-            <p>Explore measured positions and photometry from the European Space Agency's Gaia DR3 catalogue.</p>
+            <p>Explore measured positions and photometry from the European Space Agency&apos;s Gaia DR3 catalogue.</p>
           </div>
           <Link href="/catalogue" className="st-mission-text-link">Open full catalogue <ArrowUpRight size={15} /></Link>
         </div>
