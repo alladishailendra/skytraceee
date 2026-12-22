@@ -6,13 +6,41 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUp, BookOpen, BrainCircuit, Check, ChevronDown, CircleHelp,
   Compass, Database, FlaskConical, LoaderCircle, MessageSquareText,
-  Plus, Sparkles, Telescope,
+  Plus, Search, Sparkles, Telescope,
 } from "lucide-react";
 
 type Message = {
   id: number;
   role: "user" | "assistant";
   content: string;
+};
+
+type LiteraturePaper = {
+  id: string;
+  arxivId: string;
+  title: string;
+  authors: string[];
+  abstract: string;
+  published: string;
+  updated: string;
+  journalReference: string | null;
+  doi: string | null;
+  absUrl: string;
+  pdfUrl: string;
+  primaryCategory: string | null;
+  categories: string[];
+};
+
+type LiteratureResponse = {
+  success: boolean;
+  query: string;
+  page: number;
+  pageSize: number;
+  totalResults: number;
+  hasMore: boolean;
+  source: string;
+  retrievedAt: string;
+  results: LiteraturePaper[];
 };
 
 const prompts = [
@@ -45,6 +73,17 @@ export function ResearchAssistant() {
   const [contextOpen, setContextOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [paperQuery, setPaperQuery] = useState("");
+  const [paperSort, setPaperSort] = useState<"relevance" | "submittedDate">("relevance");
+  const [papers, setPapers] = useState<LiteraturePaper[]>([]);
+  const [paperLoading, setPaperLoading] = useState(false);
+  const [paperError, setPaperError] = useState("");
+  const [paperTotal, setPaperTotal] = useState(0);
+  const [paperPage, setPaperPage] = useState(1);
+  const [paperHasMore, setPaperHasMore] = useState(false);
+  const [paperSearchPerformed, setPaperSearchPerformed] = useState(false);
+  const [literatureOpen, setLiteratureOpen] = useState(true);
+  const [addedPaperIds, setAddedPaperIds] = useState<string[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
 
@@ -101,6 +140,82 @@ export function ResearchAssistant() {
     setError("");
   }
 
+  async function runLiteratureSearch(targetPage = 1, sortOverride = paperSort) {
+    const query = paperQuery.trim();
+    if (query.length < 2 || paperLoading) return;
+
+    setPaperLoading(true);
+    setPaperError("");
+    setPaperSearchPerformed(true);
+
+    try {
+      const params = new URLSearchParams({
+        q: query,
+        page: String(targetPage),
+        sort: sortOverride,
+      });
+      const response = await fetch("/api/research/papers?" + params.toString(), {
+        cache: "no-store",
+      });
+      const payload = await response.json() as LiteratureResponse & { error?: string };
+
+      if (!response.ok) {
+        throw new Error(payload.error || "The arXiv literature search could not be completed.");
+      }
+
+      setPapers(Array.isArray(payload.results) ? payload.results : []);
+      setPaperTotal(payload.totalResults ?? 0);
+      setPaperPage(payload.page ?? targetPage);
+      setPaperHasMore(Boolean(payload.hasMore));
+    } catch (cause) {
+      setPapers([]);
+      setPaperTotal(0);
+      setPaperHasMore(false);
+      setPaperError(cause instanceof Error ? cause.message : "Unable to retrieve literature records.");
+    } finally {
+      setPaperLoading(false);
+    }
+  }
+
+  function submitLiteratureSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void runLiteratureSearch(1);
+  }
+
+  function addPaperToContext(paper: LiteraturePaper) {
+    const marker = "arXiv: " + paper.arxivId;
+    setLiteratureOpen(true);
+    setContextOpen(true);
+
+    if (context.includes(marker)) {
+      setAddedPaperIds((current) => current.includes(paper.id) ? current : [...current, paper.id]);
+      return;
+    }
+
+    const record = [
+      "[LITERATURE RECORD]",
+      marker,
+      "Title: " + paper.title,
+      "Authors: " + paper.authors.join(", "),
+      "Submitted: " + paper.published,
+      "Updated: " + paper.updated,
+      "Journal reference supplied by arXiv: " + (paper.journalReference || "None supplied"),
+      "DOI: " + (paper.doi || "Not supplied"),
+      "Primary category: " + (paper.primaryCategory || "Not supplied"),
+      "Record: " + paper.absUrl,
+      "Abstract: " + paper.abstract,
+    ].join("\n");
+
+    const combined = [context.trim(), record].filter(Boolean).join("\n\n");
+    if (combined.length > 12000) {
+      setPaperError("Your research context has reached its 12,000-character limit. Shorten the existing context before adding this record.");
+      return;
+    }
+
+    setContext(combined);
+    setAddedPaperIds((current) => current.includes(paper.id) ? current : [...current, paper.id]);
+  }
+
   return (
     <div className="st-assistant">
       <section className="st-assistant-hero">
@@ -144,6 +259,137 @@ export function ResearchAssistant() {
             <Plus size={14} /> New conversation
           </button>
         </div>
+
+        <section className="st-literature" aria-label="Astronomical literature search">
+          <div className="st-literature__heading">
+            <div>
+              <span className="st-assistant-section-label">02 / SOURCE DISCOVERY</span>
+              <h2>Search the research record.</h2>
+              <p>Find astronomy and astrophysics papers in the arXiv archive, inspect their abstracts and attach selected records to your research conversation.</p>
+            </div>
+            <button
+              type="button"
+              className="st-literature__toggle"
+              onClick={() => setLiteratureOpen((open) => !open)}
+              aria-expanded={literatureOpen}
+            >
+              {literatureOpen ? "COLLAPSE" : "OPEN SEARCH"}
+              <ChevronDown className={literatureOpen ? "is-open" : ""} size={14} />
+            </button>
+          </div>
+
+          {literatureOpen && (
+            <>
+              <form className="st-literature__form" onSubmit={submitLiteratureSearch}>
+                <label className="sr-only" htmlFor="literature-query">Search astronomy literature</label>
+                <input
+                  id="literature-query"
+                  type="search"
+                  value={paperQuery}
+                  onChange={(event) => setPaperQuery(event.target.value)}
+                  placeholder="Try: exoplanet atmospheres, gravitational waves, stellar evolution…"
+                  minLength={2}
+                  maxLength={160}
+                />
+                <label className="sr-only" htmlFor="literature-sort">Sort literature results</label>
+                <select
+                  id="literature-sort"
+                  value={paperSort}
+                  onChange={(event) => {
+                    const nextSort = event.target.value as "relevance" | "submittedDate";
+                    setPaperSort(nextSort);
+                    if (paperSearchPerformed && paperQuery.trim().length >= 2) {
+                      void runLiteratureSearch(1, nextSort);
+                    }
+                  }}
+                >
+                  <option value="relevance">Most relevant</option>
+                  <option value="submittedDate">Newest submissions</option>
+                </select>
+                <button type="submit" disabled={paperLoading || paperQuery.trim().length < 2}>
+                  {paperLoading ? <LoaderCircle size={14} className="st-assistant-spinner" /> : <Search size={14} />}
+                  {paperLoading ? "SEARCHING" : "SEARCH PAPERS"}
+                </button>
+              </form>
+
+              <div className="st-literature__provenance">
+                <span>ARXIV API</span>
+                <span>ASTRONOMY & ASTROPHYSICS ARCHIVE</span>
+                <span>ABSTRACTS & METADATA · NOT FULL-TEXT INDEXING</span>
+              </div>
+
+              {paperError && <p className="st-literature__error" role="alert">{paperError}</p>}
+              {paperLoading && (
+                <div className="st-literature__loading" role="status">
+                  <LoaderCircle size={16} className="st-assistant-spinner" />
+                  Retrieving records from arXiv…
+                </div>
+              )}
+
+              {!paperLoading && paperSearchPerformed && papers.length === 0 && !paperError && (
+                <p className="st-literature__empty">No records were returned for this phrase. Try a broader astronomy term or a different wording.</p>
+              )}
+
+              {papers.length > 0 && (
+                <div className="st-literature__results">
+                  <div className="st-literature__results-head">
+                    <span>{paperTotal.toLocaleString()} RECORDS MATCHED · SHOWING PAGE {paperPage}</span>
+                    <span>RESULTS FROM ARXIV</span>
+                  </div>
+                  {papers.map((paper, index) => (
+                    <article className="st-literature__result" key={paper.id}>
+                      <div className="st-literature__result-index">{String((paperPage - 1) * 20 + index + 1).padStart(2, "0")}</div>
+                      <div className="st-literature__result-main">
+                        <div className="st-literature__result-tags">
+                          <span>{paper.primaryCategory || "ARXIV RECORD"}</span>
+                          <span>{paper.published.slice(0, 10) || "DATE NOT SUPPLIED"}</span>
+                          {paper.journalReference && <span>JOURNAL REFERENCE LISTED</span>}
+                        </div>
+                        <h3>{paper.title}</h3>
+                        <p className="st-literature__authors">{paper.authors.slice(0, 6).join(", ")}{paper.authors.length > 6 ? " et al." : ""}</p>
+                        <p className="st-literature__abstract">{paper.abstract}</p>
+                        <div className="st-literature__metadata">
+                          <span>arXiv:{paper.arxivId}</span>
+                          {paper.journalReference && <span>Journal: {paper.journalReference}</span>}
+                          {paper.doi && <span>DOI: {paper.doi}</span>}
+                        </div>
+                        <div className="st-literature__actions">
+                          <a href={paper.absUrl} target="_blank" rel="noreferrer">
+                            <BookOpen size={13} /> OPEN ARXIV RECORD
+                          </a>
+                          <a href={paper.pdfUrl} target="_blank" rel="noreferrer">
+                            <ArrowUp size={12} /> PDF
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => addPaperToContext(paper)}
+                            disabled={addedPaperIds.includes(paper.id)}
+                          >
+                            {addedPaperIds.includes(paper.id) ? <Check size={13} /> : <Plus size={13} />}
+                            {addedPaperIds.includes(paper.id) ? "ADDED TO CONTEXT" : "ADD TO RESEARCH CONTEXT"}
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                  <div className="st-literature__pagination">
+                    <button type="button" disabled={paperLoading || paperPage <= 1} onClick={() => void runLiteratureSearch(paperPage - 1)}>
+                      PREVIOUS
+                    </button>
+                    <span>PAGE {paperPage}</span>
+                    <button type="button" disabled={paperLoading || !paperHasMore} onClick={() => void runLiteratureSearch(paperPage + 1)}>
+                      NEXT
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <p className="st-literature__note">
+                arXiv is a preprint repository. A journal reference or DOI is displayed only when supplied in the arXiv record; it is not an independent peer-review verification. Open the publisher record to confirm publication details.
+              </p>
+            </>
+          )}
+        </section>
 
         {messages.length === 0 ? (
           <div className="st-assistant-start">
@@ -260,7 +506,7 @@ export function ResearchAssistant() {
 
         <p className="st-assistant-disclosure">
           <CircleHelp size={13} />
-          AI-generated guidance can contain errors. This assistant uses the question and optional context you provide; it does not currently retrieve live literature or verify external citations. It does not have access to your observatory telemetry unless you include it.
+          AI-generated guidance can contain errors. Literature Search retrieves arXiv metadata and abstracts separately; attach records to the research context before asking the assistant to interpret them. The assistant does not independently retrieve publisher full text or verify peer-review status, and it cannot access observatory telemetry unless you include it.
         </p>
       </section>
     </div>
