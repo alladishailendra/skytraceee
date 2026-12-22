@@ -36,8 +36,8 @@ const FEEDS = [
     availability: "Continuous public feed",
     description:
       "The east-facing companion view from the Subaru Telescope site. It shows the real sky above Maunakea, including weather, twilight, satellites and meteor activity. It is not a steerable science-telescope camera.",
-    embedUrl: null,
-    watchUrl: "https://www.naoj.org/PIO/LiveCam/cam_redirect.html",
+    embedUrl: "https://www.youtube.com/embed/live_stream?channel=UCiN7OwV8g8dMm_E0xphBVig&autoplay=0&controls=1&rel=0&playsinline=1",
+    watchUrl: "https://www.youtube.com/channel/UCiN7OwV8g8dMm_E0xphBVig/live",
     sourceUrl: "https://www.naoj.org/PIO/LiveCam/cam_redirect.html",
     sourceLabel: "NAOJ official feed",
   },
