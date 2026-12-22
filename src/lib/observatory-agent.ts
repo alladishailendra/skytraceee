@@ -40,3 +40,40 @@ export async function authenticateObservatoryAgent(request: NextRequest) {
 export function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
+
+
+export type ObservatoryAgentRecord = {
+  id: string;
+  observatory_id: string;
+  owner_id: string;
+  name: string;
+  protocol: string;
+  status: "online" | "offline" | "error";
+  capabilities: Record<string, boolean>;
+  mount_state: Record<string, unknown>;
+  latest_frame_path: string | null;
+  latest_frame_at: string | null;
+  last_seen_at: string | null;
+  last_error: string | null;
+  created_at: string;
+};
+
+type AgentReadResult<T> = {
+  data: T | null;
+  error: { message: string } | null;
+};
+
+type AgentReadQuery = {
+  select(columns: string): AgentReadQuery;
+  eq(column: string, value: string): AgentReadQuery;
+  order(column: string, options: { ascending: boolean }): Promise<AgentReadResult<ObservatoryAgentRecord[]>>;
+  maybeSingle(): Promise<AgentReadResult<ObservatoryAgentRecord>>;
+};
+
+type AgentReadClient = {
+  from(table: "observatory_agents"): AgentReadQuery;
+};
+
+export function observatoryAgentReader(client: unknown): AgentReadClient {
+  return client as AgentReadClient;
+}
