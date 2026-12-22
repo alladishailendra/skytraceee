@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
-  Aperture, ArrowDown, ArrowUpRight, Compass, Database, FlaskConical,
+  Aperture, ArrowDown, ArrowUpRight, Compass, FlaskConical,
   Image as ImageIcon, RadioTower,
 } from "lucide-react";
 

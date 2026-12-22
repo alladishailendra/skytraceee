@@ -5,7 +5,7 @@ import type { FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUp, BookOpen, BrainCircuit, Check, ChevronDown, CircleHelp,
-  Compass, Database, FlaskConical, LoaderCircle, MessageSquareText,
+  Compass, Database, FlaskConical, LoaderCircle,
   Plus, Search, Sparkles, Telescope,
 } from "lucide-react";
 

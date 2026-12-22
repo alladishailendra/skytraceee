@@ -95,9 +95,11 @@ function NavigationItem({
 function CommandPalette({
   open,
   onClose,
+  onNavigate,
 }: {
   open: boolean;
   onClose: () => void;
+  onNavigate: () => void;
 }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -113,22 +115,26 @@ function CommandPalette({
   }, [query]);
 
   useEffect(() => {
-    if (!open) {
-      setQuery("");
-      setActiveIndex(0);
-      return;
-    }
+    if (!open) return;
     const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
     return () => window.cancelAnimationFrame(frame);
   }, [open]);
 
-  useEffect(() => {
+  function close() {
+    setQuery("");
     setActiveIndex(0);
-  }, [query]);
+    onClose();
+  }
 
   function choose(item: NavItem) {
     router.push(item.href);
-    onClose();
+    onNavigate();
+    close();
+  }
+
+  function updateQuery(value: string) {
+    setQuery(value);
+    setActiveIndex(0);
   }
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
@@ -144,13 +150,13 @@ function CommandPalette({
       event.preventDefault();
       choose(matches[activeIndex]);
     }
-    if (event.key === "Escape") onClose();
+    if (event.key === "Escape") close();
   }
 
   if (!open) return null;
 
   return (
-    <div className="st-command-backdrop" onMouseDown={onClose}>
+    <div className="st-command-backdrop" onMouseDown={close}>
       <section
         className="st-command-palette"
         role="dialog"
@@ -163,7 +169,7 @@ function CommandPalette({
           <input
             ref={inputRef}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => updateQuery(event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Find a workspace, catalogue or research tool…"
             aria-label="Search SKYTRACE workspaces"
@@ -209,10 +215,6 @@ function AppShellContent({ children }: { children: ReactNode }) {
 
   const currentItem = allNavigation.find((item) => isPathActive(pathname, item.href));
   const pageName = currentItem?.label ?? "Workspace";
-
-  useEffect(() => {
-    setSidebarOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -338,7 +340,11 @@ function AppShellContent({ children }: { children: ReactNode }) {
         </TabSessionGate>
       </div>
 
-      <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
+      <CommandPalette
+        open={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        onNavigate={closeSidebar}
+      />
     </div>
   );
 }

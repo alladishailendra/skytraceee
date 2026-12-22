@@ -82,9 +82,14 @@ export function GaiaFieldPlot() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      void load();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [load]);
 
-  const stars = result?.stars ?? [];
+  const stars = useMemo(() => result?.stars ?? [], [result?.stars]);
   const magnitudes = stars.map((star) => star.gMagnitude).filter((value): value is number => value !== null);
   const minMagnitude = magnitudes.length ? Math.min(...magnitudes) : 0;
   const maxMagnitude = magnitudes.length ? Math.max(...magnitudes) : 1;
@@ -201,7 +206,7 @@ export function GaiaFieldPlot() {
         </aside>
       </div>
       <p className="st-gaia-field__note">
-        This is a catalogue-coordinate plot, not a live telescope image or a prediction of the visible sky. The query points toward M31, but Gaia sources plotted here are individual catalogue entries in that angular field; this view does not resolve Andromeda's external stars.
+        This is a catalogue-coordinate plot, not a live telescope image or a prediction of the visible sky. The query points toward M31, but Gaia sources plotted here are individual catalogue entries in that angular field; this view does not resolve Andromeda&apos;s external stars.
       </p>
     </section>
   );
