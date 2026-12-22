@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS public.observatory_commands (
   owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   issued_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   command_type text NOT NULL CHECK (command_type IN (
-    'slew_equatorial', 'abort_slew', 'park', 'expose'
+    'slew_equatorial', 'abort_slew', 'park', 'expose', 'start_preview', 'stop_preview'
   )),
   parameters jsonb NOT NULL DEFAULT '{}'::jsonb,
   status text NOT NULL DEFAULT 'pending' CHECK (status IN (
