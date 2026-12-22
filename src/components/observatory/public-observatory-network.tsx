@@ -115,7 +115,7 @@ export function PublicObservatoryNetwork() {
             ) : (
               <div className="st-public-observatory__external-player">
                 <Telescope size={34} />
-                <strong>OPEN THE PROVIDER'S LIVE TELESCOPE</strong>
+                <strong>OPEN THE PROVIDER&apos;S LIVE TELESCOPE</strong>
                 <p>
                   This observatory publishes its live player on a separate page. Open that
                   player to see the telescope feed and its current site conditions.
@@ -196,7 +196,7 @@ export function PublicObservatoryNetwork() {
           <article className="st-public-observatory__access-card">
             <span className="st-public-observatory__access-icon"><Globe2 size={17} /></span>
             <span className="st-public-observatory__access-type">FREE EDUCATION ACCESS</span>
-            <h4>The Schools' Observatory</h4>
+            <h4>The Schools&apos; Observatory</h4>
             <p>
               Registered students and educators can access a network of more than 25
               robotic telescopes, including Liverpool Telescope and Las Cumbres facilities.
@@ -250,7 +250,7 @@ export function PublicObservatoryNetwork() {
         <Camera size={16} />
         <p>
           <strong>Real-data policy.</strong> Live views are embedded from the named providers.
-          Remote telescope movement is available only through a provider's own authorised
+          Remote telescope movement is available only through a provider&apos;s own authorised
           controls or a connected telescope you own or operate. SKYTRACE will not simulate
           telescope movement, invent feed availability or substitute AI-generated space imagery.
         </p>
