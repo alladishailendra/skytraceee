@@ -42,7 +42,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Exposure duration must be between 0.1 and 120 seconds." }, { status: 400 });
     }
     parameters = { durationSeconds: duration, light: true };
-  } else if (commandType !== "abort_slew" && commandType !== "park") {
+  } else if (commandType !== "abort_slew" && commandType !== "park" &&
+             commandType !== "start_preview" && commandType !== "stop_preview") {
     return NextResponse.json({ error: "Unsupported telescope command." }, { status: 400 });
   }
 
