@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Activity,
   ArrowUpRight,
@@ -23,7 +23,8 @@ const FEEDS = [
     availability: "Continuous public feed",
     description:
       "A real 4K camera looking across the western sky and the Maunakea observatory summit. This is a sky-camera view, not the image coming through a telescope. Clouds, weather or provider maintenance can interrupt visibility.",
-    embedUrl: "https://www.youtube-nocookie.com/embed/Q3UhCgsWDw8?rel=0",
+    embedUrl: "https://www.youtube.com/embed/Q3UhCgsWDw8?autoplay=0&controls=1&rel=0&playsinline=1",
+    watchUrl: "https://www.youtube.com/watch?v=Q3UhCgsWDw8",
     sourceUrl: "https://www.cfht.hawaii.edu/en/gallery/starcam.php",
     sourceLabel: "CFHT official feed",
   },
@@ -35,7 +36,8 @@ const FEEDS = [
     availability: "Continuous public feed",
     description:
       "The east-facing companion view from the Subaru Telescope site. It shows the real sky above Maunakea, including weather, twilight, satellites and meteor activity. It is not a steerable science-telescope camera.",
-    embedUrl: "https://www.youtube-nocookie.com/embed/live_stream?channel=UCiN7OwV8g8dMm_E0xphBVig",
+    embedUrl: null,
+    watchUrl: "https://www.naoj.org/PIO/LiveCam/cam_redirect.html",
     sourceUrl: "https://www.naoj.org/PIO/LiveCam/cam_redirect.html",
     sourceLabel: "NAOJ official feed",
   },
@@ -47,7 +49,8 @@ const FEEDS = [
     availability: "Scheduled public events",
     description:
       "Real observations from robotic telescopes, broadcast during announced public sessions. The free feed is event-based, so there may be no live telescope image between events. Personal telescope time is a separate service.",
-    embedUrl: "https://www.youtube-nocookie.com/embed/live_stream?channel=UCbnPQoG4Oakfz7EW5D8E2ig",
+    embedUrl: null,
+    watchUrl: "https://www.virtualtelescope.eu/webtv/",
     sourceUrl: "https://www.virtualtelescope.eu/webtv/",
     sourceLabel: "WebTV and event schedule",
   },
@@ -60,6 +63,7 @@ const FEEDS = [
     description:
       "A genuine telescope feed from an independent observatory, available when its sky is clear and the team is broadcasting. The provider also publishes its own sky conditions and site-sensor readings.",
     embedUrl: null,
+    watchUrl: "https://live.skieslive.com/",
     sourceUrl: "https://live.skieslive.com/",
     sourceLabel: "Open telescope player",
   },
@@ -69,7 +73,19 @@ type FeedId = (typeof FEEDS)[number]["id"];
 
 export function PublicObservatoryNetwork() {
   const [activeFeedId, setActiveFeedId] = useState<FeedId>("cfht-west");
+  const playerRef = useRef<HTMLDivElement>(null);
   const activeFeed = FEEDS.find((feed) => feed.id === activeFeedId) ?? FEEDS[0];
+
+  async function toggleFullscreen() {
+    const player = playerRef.current;
+    if (!player) return;
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await player.requestFullscreen();
+    } catch {
+      window.open(activeFeed.watchUrl, "_blank", "noopener,noreferrer");
+    }
+  }
 
   return (
     <section className="st-public-observatory" aria-labelledby="st-public-observatory-title">
@@ -101,15 +117,15 @@ export function PublicObservatoryNetwork() {
             </span>
           </div>
 
-          <div className="st-public-observatory__player">
+          <div className="st-public-observatory__player" ref={playerRef}>
             {activeFeed.embedUrl ? (
               <iframe
                 key={activeFeed.id}
                 src={activeFeed.embedUrl}
                 title={activeFeed.name + " public live feed"}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allow="autoplay; encrypted-media; picture-in-picture; web-share"
                 allowFullScreen
-                loading="lazy"
+                loading="eager"
                 referrerPolicy="strict-origin-when-cross-origin"
               />
             ) : (
@@ -129,10 +145,22 @@ export function PublicObservatoryNetwork() {
 
           <div className="st-public-observatory__screen-bottom">
             <span><Video size={13} /> {activeFeed.kind}</span>
-            <a href={activeFeed.sourceUrl} target="_blank" rel="noreferrer">
-              {activeFeed.sourceLabel} <ExternalLink size={12} />
-            </a>
+            <div className="st-public-observatory__player-actions">
+              <a href={activeFeed.watchUrl} target="_blank" rel="noreferrer">
+                OPEN PROVIDER PLAYER <ExternalLink size={12} />
+              </a>
+              {activeFeed.embedUrl && (
+                <button type="button" onClick={() => void toggleFullscreen()}>
+                  FULL SCREEN <ArrowUpRight size={12} />
+                </button>
+              )}
+            </div>
           </div>
+          <p className="st-public-observatory__player-help">
+            {activeFeed.embedUrl
+              ? "Use the player controls for play, pause, volume and full screen. This fixed sky camera cannot be steered or optically zoomed by viewers."
+              : "This provider does not expose a reliable embedded player here. Open its official live page to use the controls it provides."}
+          </p>
           <p className="st-public-observatory__feed-description">{activeFeed.description}</p>
         </div>
 
