@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { RemoteObservatoryWorkspace } from "@/components/observatory/remote-observatory-workspace";
+import { observatoryAgentReader } from "@/lib/observatory-agent";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -27,7 +28,7 @@ export default async function RemoteObservatoryPage({ params }: Props) {
       .eq("observatory_id", id)
       .eq("owner_id", user.id)
       .order("created_at", { ascending: true }),
-    (supabase as any).from("observatory_agents")
+    observatoryAgentReader(supabase).from("observatory_agents")
       .select("id,observatory_id,name,protocol,status,capabilities,mount_state,latest_frame_at,last_seen_at,last_error,created_at")
       .eq("observatory_id", id)
       .eq("owner_id", user.id)
