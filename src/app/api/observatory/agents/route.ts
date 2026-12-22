@@ -8,7 +8,6 @@ import {
   observatoryAgentReader,
 } from "@/lib/observatory-agent";
 
-export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
