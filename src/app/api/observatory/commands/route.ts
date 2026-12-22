@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { createObservatoryAdminClient, isUuid } from "@/lib/observatory-agent";
+import { createObservatoryAdminClient, isUuid, observatoryAgentReader } from "@/lib/observatory-agent";
 
 export const runtime = "nodejs";
 
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unsupported telescope command." }, { status: 400 });
   }
 
-  const { data: agent, error: agentError } = await (supabase as any)
+  const { data: agent, error: agentError } = await observatoryAgentReader(supabase)
     .from("observatory_agents")
     .select("id,observatory_id,owner_id,status,last_seen_at")
     .eq("id", input.agentId)
