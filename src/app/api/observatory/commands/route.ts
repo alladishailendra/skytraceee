@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createObservatoryAdminClient, isUuid, observatoryAgentReader } from "@/lib/observatory-agent";
 
-export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
