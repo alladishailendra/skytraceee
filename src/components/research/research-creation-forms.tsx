@@ -265,6 +265,7 @@ export function ObservatoryCreation() {
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
   const [elevation, setElevation] = useState("");
+  const [timezone, setTimezone] = useState("Asia/Kolkata");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -293,6 +294,15 @@ export function ObservatoryCreation() {
       setError("Enter a valid elevation in metres.");
       return;
     }
+    const zone = timezone.trim() || null;
+    if (zone) {
+      try {
+        new Intl.DateTimeFormat("en-US", { timeZone: zone });
+      } catch {
+        setError("Enter a valid IANA timezone, for example Asia/Kolkata.");
+        return;
+      }
+    }
     setSaving(true);
     try {
       const supabase = createClient();
@@ -304,6 +314,7 @@ export function ObservatoryCreation() {
         latitude: lat,
         longitude: lon,
         elevation_m: elev,
+        timezone: zone,
         description: description.trim() || null,
         owner_id: user.id,
       });
@@ -313,6 +324,7 @@ export function ObservatoryCreation() {
       setLatitude("");
       setLongitude("");
       setElevation("");
+      setTimezone("Asia/Kolkata");
       setDescription("");
       setSuccess("Observatory station registered. No hardware connection is implied.");
       router.refresh();
@@ -349,6 +361,9 @@ export function ObservatoryCreation() {
           </Field>
           <Field label="ELEVATION (METRES)">
             <input inputMode="decimal" value={elevation} onChange={(event) => setElevation(event.target.value)} placeholder="Optional" />
+          </Field>
+          <Field label="TIMEZONE (IANA)" hint="Used for local sunrise, sunset and Moon rise/set times.">
+            <input value={timezone} onChange={(event) => setTimezone(event.target.value)} maxLength={80} placeholder="e.g. Asia/Kolkata" />
           </Field>
         </div>
         <Field label="SITE NOTES">
