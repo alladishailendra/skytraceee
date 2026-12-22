@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateObservatoryAgent } from "@/lib/observatory-agent";
 
-export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
   let body: unknown;
