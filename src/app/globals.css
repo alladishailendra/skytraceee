@@ -3119,3 +3119,18 @@ body { background: #f5f4f0; color: #20262b; }
 .st-events-source a { display:inline-flex;align-items:center;gap:5px;color:#a7c4cf; }
 @media(max-width:900px) { .st-events-phase-list { grid-template-columns:1fr 1fr; } }
 @media(max-width:560px) { .st-events-phase-list { grid-template-columns:1fr; } }
+
+
+/* SKYTRACE / Site-specific Sun and Moon calculations */
+.st-events-local-sky { padding:34px 0;border-bottom:1px solid var(--border); }
+.st-events-local-meta { display:flex;gap:8px 18px;flex-wrap:wrap;margin:0 0 14px;color:#8795a1;font:7px var(--font-instrument);letter-spacing:.08em; }
+.st-events-local-meta span { display:inline-flex;align-items:center;gap:6px; }
+.st-events-local-meta svg { color:#91a8b4; }
+.st-events-local-grid { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
+.st-events-local-grid > article { min-width:0;padding:17px;border:1px solid var(--border);background:#0c131c; }
+.st-events-local-grid > article > span { display:flex;align-items:center;gap:8px;margin-bottom:11px;color:#c9a477;font:7px var(--font-instrument);letter-spacing:.1em; }
+.st-events-local-grid > article > span svg { color:#9bb7c2; }
+.st-events-local-grid > article > div { display:flex;justify-content:space-between;gap:15px;padding:9px 0;border-top:1px solid var(--border); }
+.st-events-local-grid > article > div small { color:#8795a1;font-size:8px; }
+.st-events-local-grid > article > div strong { color:#d6e0e5;font:9px var(--font-instrument);font-weight:500;text-align:right; }
+.st-events-local-grid > article > p { padding-top:10px;border-top:1px solid var(--border);color:#8795a1;font-size:8px; }
