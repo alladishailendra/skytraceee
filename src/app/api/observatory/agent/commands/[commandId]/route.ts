@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateObservatoryAgent, isUuid } from "@/lib/observatory-agent";
 
-export const runtime = "nodejs";
 
 export async function POST(
   request: NextRequest,
