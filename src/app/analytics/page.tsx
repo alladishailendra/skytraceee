@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { LucideIcon } from "lucide-react";
 import { Activity, BarChart3, Database, FileImage, Telescope } from "lucide-react";
 import { AnalyticsCharts } from "@/components/analytics/analytics-charts";
+import { LiveRouteRefresh } from "@/components/ui/live-route-refresh";
 
 type DailyActivity = {
   key: string;
@@ -175,6 +176,7 @@ export default async function AnalyticsPage() {
         <div className="st-analytics-window">
           <span>REPORTING WINDOW</span>
           <strong>{windowLabel}</strong>
+          <LiveRouteRefresh intervalMs={60000} />
         </div>
       </header>
 

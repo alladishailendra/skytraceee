@@ -8,6 +8,7 @@ import {
   Database, Image as ImageIcon,
 } from "lucide-react";
 import { GaiaFieldPlot } from "@/components/dashboard/gaia-field-plot";
+import { LiveRouteRefresh } from "@/components/ui/live-route-refresh";
 
 type DeviceRecord = {
   id: string;
@@ -136,6 +137,7 @@ export function MissionControlExperience(data: DashboardData) {
         <div className="st-mission-intro__footer">
           <span>ASTRONOMICAL DISCOVERY · SCIENTIFIC ANALYSIS · OBSERVATORY OPERATIONS</span>
           <span>DATA STATUS: <strong>DATABASE-VERIFIED WHERE SHOWN</strong></span>
+          <LiveRouteRefresh intervalMs={30000} />
         </div>
       </section>
 
