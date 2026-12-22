@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Activity, AlertTriangle, ArrowUpRight, Cable, CheckCircle2,
   CircleDot, Cpu, Gauge, Radio, RefreshCw, Thermometer,
-  Unplug, Waves, Wind, Zap,
+  Unplug, Waves, Zap,
 } from "lucide-react";
 
 type Device = {
@@ -32,10 +32,6 @@ type SensorReading = {
   rain_detected: boolean | null;
   battery_voltage: number | null;
   payload?: Record<string, unknown> | null;
-};
-
-type ProtocolMessage = Record<string, unknown> & {
-  type: "hello" | "heartbeat" | "telemetry";
 };
 
 type SerialPortLike = {
@@ -483,7 +479,7 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
               <div>
                 <span>02 / LIVE INSTRUMENT DATA</span>
                 <h2>Incoming <em>measurements.</em></h2>
-                <p>Values below come from the selected device's actual serial packets or previously stored records.</p>
+                <p>Values below come from the selected device&apos;s actual serial packets or previously stored records.</p>
               </div>
               <Activity size={23} />
             </div>
