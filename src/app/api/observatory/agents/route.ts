@@ -37,7 +37,11 @@ export async function GET(request: NextRequest) {
         .createSignedUrl(agent.latest_frame_path, 90);
       frameUrl = signed?.signedUrl || null;
     }
-    return { ...agent, frameUrl };
+    const heartbeatAge = agent.last_seen_at
+      ? Date.now() - new Date(agent.last_seen_at).getTime()
+      : Number.POSITIVE_INFINITY;
+    const reportedStatus = heartbeatAge > 15000 ? "offline" : agent.status;
+    return { ...agent, status: reportedStatus, frameUrl };
   }));
 
   return NextResponse.json({ agents, retrievedAt: new Date().toISOString() }, {
