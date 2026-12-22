@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ArrowUpRight, CalendarDays, MapPin, Moon, Orbit, Sun } from "lucide-react";
 
@@ -292,7 +293,7 @@ export default async function EventsPage() {
             <MapPin size={24} />
             <h3>Add a site to calculate local sky times.</h3>
             <p>Register an observatory with latitude, longitude and an IANA timezone. SKYTRACE will then calculate the Sun and Moon rise, set and twilight times for that location.</p>
-            <a href="/research/observatory">Open Observatory Network <ArrowUpRight size={14} /></a>
+            <Link href="/research/observatory">Open Observatory Network <ArrowUpRight size={14} /></Link>
           </div>
         ) : localSkyError ? (
           <p className="st-events-warning">{localSkyError}</p>
