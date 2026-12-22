@@ -100,11 +100,14 @@ export function RemoteObservatoryWorkspace({ station, devices, initialAgents, mi
 
   useEffect(() => {
     if (!selectedAgentId) return;
-    void refreshAgents();
+    const initialRefresh = window.setTimeout(() => { void refreshAgents(); }, 0);
     const interval = window.setInterval(() => {
       if (document.visibilityState === "visible") void refreshAgents();
     }, 5000);
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearTimeout(initialRefresh);
+      window.clearInterval(interval);
+    };
   }, [selectedAgentId, refreshAgents]);
 
   async function registerAgent(event: FormEvent<HTMLFormElement>) {
@@ -230,7 +233,7 @@ export function RemoteObservatoryWorkspace({ station, devices, initialAgents, mi
         )}
         {oneTimeToken && (
           <div className="st-remote-token">
-            <div><LockKeyhole size={18} /><div><strong>One-time agent credential</strong><p>Copy this into the agent computer's environment file. It is stored only as a SHA-256 hash in SKYTRACE.</p></div></div>
+            <div><LockKeyhole size={18} /><div><strong>One-time agent credential</strong><p>Copy this into the agent computer&apos;s environment file. It is stored only as a SHA-256 hash in SKYTRACE.</p></div></div>
             <code>{oneTimeToken}</code>
             <button type="button" onClick={copyToken}><Copy size={13} /> {tokenCopied ? "COPIED" : "COPY TOKEN"}</button>
           </div>
