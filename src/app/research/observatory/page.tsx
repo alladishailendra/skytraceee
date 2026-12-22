@@ -6,6 +6,7 @@ import {
   DeviceRegistration,
   ObservatoryCreation,
 } from "@/components/research/research-creation-forms";
+import { PublicObservatoryNetwork } from "@/components/observatory/public-observatory-network";
 
 function formatCoordinate(value: number | null) {
   return value === null ? "—" : value.toFixed(5) + "°";
@@ -51,14 +52,17 @@ export default async function ObservatoryPage() {
         <span className="st-observatory-eyebrow">SKYTRACE / OBSERVATION / INSTRUMENTATION</span>
         <h1>Where science<br /><em>meets the sky.</em></h1>
         <p>
-          Register the places where you observe, catalogue the equipment you
-          use and monitor each instrument&apos;s reported connection state.
+          Watch genuine public sky feeds, follow scheduled telescope broadcasts,
+          track official space-telescope observations and reach remote observing
+          services. No synthetic sky imagery.
         </p>
         <div className="st-observatory-hero__footer">
-          <span>OBSERVATORY NETWORK / EQUIPMENT REGISTER</span>
-          <span>NO SYNTHETIC DEVICE TELEMETRY</span>
+          <span>OBSERVATORY NETWORK / LIVE PUBLIC SOURCES</span>
+          <span>REAL PROVIDER FEEDS / NO GENERATED SPACE IMAGES</span>
         </div>
       </header>
+
+      <PublicObservatoryNetwork />
 
       {queryErrors.length > 0 && (
         <p className="st-observatory-warning" role="status">
@@ -73,9 +77,9 @@ export default async function ObservatoryPage() {
         <div><strong>{offline + errors + maintenance}</strong><span>NOT ONLINE</span></div>
       </section>
 
-      <section className="st-observatory-registrations">
+      <section className="st-observatory-registrations" id="my-observatories">
         <div>
-          <span className="st-observatory-eyebrow">01 / BUILD YOUR NETWORK</span>
+          <span className="st-observatory-eyebrow">04 / YOUR OBSERVATORY NETWORK</span>
           <h2>Register a site.<br /><em>Bring in your instruments.</em></h2>
           <p>Site registration records a location only. Device registration records equipment only; neither action establishes a live connection.</p>
         </div>
@@ -88,7 +92,7 @@ export default async function ObservatoryPage() {
       <section className="st-observatory-sites">
         <div className="st-observatory-section-head">
           <div>
-            <span className="st-observatory-eyebrow">02 / OBSERVING LOCATIONS</span>
+            <span className="st-observatory-eyebrow">05 / YOUR OBSERVING LOCATIONS</span>
             <h2>Your observing <em>sites.</em></h2>
           </div>
           <MapPin size={24} strokeWidth={1.2} />
@@ -130,7 +134,7 @@ export default async function ObservatoryPage() {
       <section className="st-observatory-devices">
         <div className="st-observatory-section-head">
           <div>
-            <span className="st-observatory-eyebrow">03 / INSTRUMENT INVENTORY</span>
+            <span className="st-observatory-eyebrow">06 / YOUR INSTRUMENT INVENTORY</span>
             <h2>The equipment <em>register.</em></h2>
             <p>Connection status is taken from stored device records and heartbeat timestamps.</p>
           </div>
