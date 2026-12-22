@@ -372,7 +372,7 @@ export default async function EventsPage() {
         </section>
       )}
 
-      <p className="st-events-method">Source note: Moon phases and local Sun/Moon phenomena are retrieved or calculated by the U.S. Naval Observatory. Times are shown in the saved site's timezone when coordinates are available. Additional events are read from the SKYTRACE astronomical_events table; that event registry still needs separate source synchronization for eclipse and meteor-shower records.</p>
+      <p className="st-events-method">Source note: Moon phases and local Sun/Moon phenomena are retrieved or calculated by the U.S. Naval Observatory. Times are shown in the saved observatory timezone when coordinates are available. Additional events are read from the SKYTRACE astronomical_events table; that event registry still needs separate source synchronization for eclipse and meteor-shower records.</p>
     </main>
   );
 }
