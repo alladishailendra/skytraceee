@@ -1,7 +1,48 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Crosshair, Minus, Plus, Search, Target } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Crosshair, LoaderCircle, Minus, Orbit, Plus, Search, Tags, Target } from "lucide-react";
+
+type SolarPlanet = {
+  name: string;
+  ra: number;
+  dec: number;
+  retrievedAt: string;
+  referenceFrame: string;
+  origin: string;
+};
+
+type Exoplanet = {
+  planetName: string;
+  hostName: string;
+  ra: number;
+  dec: number;
+  radiusEarth: number | null;
+  massEarth: number | null;
+  discoveryMethod: string;
+  discoveryYear: number | null;
+  distanceParsecs: number | null;
+};
+
+type SolarPayload = {
+  planets?: SolarPlanet[];
+  errors?: Array<{ name: string; error: string }>;
+  fetchedAt?: string;
+  error?: string;
+};
+
+type ExoplanetPayload = {
+  planets?: Exoplanet[];
+  count?: number;
+  error?: string;
+};
+
+type CatalogLayer = {
+  addSources: (sources: unknown | unknown[]) => void;
+  removeAll?: () => void;
+  hide?: () => void;
+  show?: () => void;
+};
 
 type AladinInstance = {
   gotoObject: (target: string, callbacks?: { success?: () => void; error?: (error: unknown) => void }) => void;
@@ -10,12 +51,22 @@ type AladinInstance = {
   getFoV: () => [number, number];
   setFoV: (fov: number) => void;
   showReticle: (visible: boolean) => void;
+  addCatalog: (catalog: CatalogLayer) => void;
   on: (event: string, callback: (payload: { ra?: number; dec?: number }) => void) => void;
 };
 
 type AladinGlobal = {
   init: Promise<void>;
   aladin: (element: HTMLElement, options: Record<string, unknown>) => AladinInstance;
+  catalog: (options: Record<string, unknown>) => CatalogLayer;
+  marker: (ra: number, dec: number, options?: Record<string, unknown>, data?: Record<string, unknown>) => unknown;
+  catalogFromSimbad: (
+    target: { ra: number; dec: number },
+    radius: number,
+    options: Record<string, unknown>,
+    success?: (catalog: CatalogLayer) => void,
+    error?: (reason: unknown) => void
+  ) => CatalogLayer;
 };
 
 declare global {
@@ -25,6 +76,12 @@ declare global {
   }
 }
 
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character] || character);
+}
+
 function fixed(value: number, places = 4) {
   return Number.isFinite(value) ? value.toFixed(places) : "—";
 }
@@ -32,6 +89,10 @@ function fixed(value: number, places = 4) {
 export function AladinFinder() {
   const containerRef = useRef<HTMLDivElement>(null);
   const aladinRef = useRef<AladinInstance | null>(null);
+  const aladinApiRef = useRef<AladinGlobal | null>(null);
+  const solarLayerRef = useRef<CatalogLayer | null>(null);
+  const exoplanetLayerRef = useRef<CatalogLayer | null>(null);
+  const simbadLayerRef = useRef<CatalogLayer | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [statusMessage, setStatusMessage] = useState("Loading the real sky survey…");
   const [target, setTarget] = useState("M51");
@@ -40,6 +101,189 @@ export function AladinFinder() {
   const [center, setCenter] = useState<[number, number]>([202.4696, 47.1952]);
   const [fov, setFov] = useState(0.7);
   const [finderError, setFinderError] = useState("");
+  const [solarPlanets, setSolarPlanets] = useState<SolarPlanet[]>([]);
+  const [solarStatus, setSolarStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [solarMessage, setSolarMessage] = useState("Retrieving current JPL planet positions…");
+  const [solarFetchedAt, setSolarFetchedAt] = useState("");
+  const [exoplanets, setExoplanets] = useState<Exoplanet[]>([]);
+  const [exoplanetStatus, setExoplanetStatus] = useState("");
+  const [exoplanetLoading, setExoplanetLoading] = useState(false);
+  const [simbadStatus, setSimbadStatus] = useState("");
+
+  const refreshSolarPlanets = useCallback(async () => {
+    if (!aladinRef.current || !aladinApiRef.current) return;
+    setSolarStatus("loading");
+    setSolarMessage("Retrieving current geocentric positions from JPL Horizons…");
+    try {
+      const response = await fetch("/api/sky/solar-system", { cache: "no-store" });
+      const payload = await response.json() as SolarPayload;
+      if (!response.ok || !Array.isArray(payload.planets) || payload.planets.length === 0) {
+        throw new Error(payload.error || "JPL Horizons did not return planet coordinates.");
+      }
+      const api = aladinApiRef.current;
+      const aladin = aladinRef.current;
+      setSolarPlanets(payload.planets);
+      setSolarFetchedAt(payload.fetchedAt || new Date().toISOString());
+      if (!solarLayerRef.current) {
+        solarLayerRef.current = api.catalog({
+          name: "Solar System · JPL Horizons",
+          color: "#f1bd65",
+          shape: "circle",
+          sourceSize: 11,
+          displayLabel: true,
+          labelColumn: "name",
+          labelColor: "#ffe1a6",
+          labelFont: "bold 12px sans-serif",
+          onClick: "showPopup",
+        });
+        aladin.addCatalog(solarLayerRef.current);
+      } else {
+        solarLayerRef.current.removeAll?.();
+        solarLayerRef.current.show?.();
+      }
+      const sources = payload.planets.map((planet) => api.marker(
+        planet.ra,
+        planet.dec,
+        {
+          popupTitle: planet.name,
+          popupDesc: [
+            "<strong>Live geocentric ephemeris</strong>",
+            "RA: " + fixed(planet.ra, 6) + "°",
+            "Dec: " + fixed(planet.dec, 6) + "°",
+            "Reference frame: " + escapeHtml(planet.referenceFrame),
+            "Origin: " + escapeHtml(planet.origin),
+            "Retrieved: " + escapeHtml(planet.retrievedAt),
+            "<em>Position marker, not a telescope camera image.</em>",
+          ].join("<br/>"),
+        },
+        {
+          name: planet.name,
+          rightAscension: planet.ra,
+          declination: planet.dec,
+          source: "NASA/JPL Horizons",
+          retrievedAt: planet.retrievedAt,
+        }
+      ));
+      solarLayerRef.current.addSources(sources);
+      const partialErrors = payload.errors?.length ? " · " + payload.errors.length + " lookup(s) unavailable" : "";
+      setSolarStatus("ready");
+      setSolarMessage(payload.planets.length + " current planet positions loaded" + partialErrors);
+    } catch (error) {
+      setSolarStatus("error");
+      setSolarMessage(error instanceof Error ? error.message : "Planet ephemeris unavailable.");
+    }
+  }, []);
+
+  const findExoplanetsInField = useCallback(async () => {
+    const aladin = aladinRef.current;
+    const api = aladinApiRef.current;
+    if (!aladin || !api) return;
+    const [ra, dec] = aladin.getRaDec();
+    const currentFov = aladin.getFoV();
+    const radius = Math.min(15, Math.max(0.02, Math.hypot(currentFov[0], currentFov[1]) / 2));
+    setExoplanetLoading(true);
+    setExoplanetStatus("Querying NASA confirmed-planet records for this field…");
+    try {
+      const params = new URLSearchParams({ ra: String(ra), dec: String(dec), radius: String(radius) });
+      const response = await fetch("/api/sky/exoplanets?" + params.toString(), { cache: "no-store" });
+      const payload = await response.json() as ExoplanetPayload;
+      if (!response.ok) throw new Error(payload.error || "NASA Exoplanet Archive query failed.");
+      const results = Array.isArray(payload.planets) ? payload.planets : [];
+      setExoplanets(results);
+      const hosts = new Map<string, { ra: number; dec: number; planets: Exoplanet[] }>();
+      for (const planet of results) {
+        const existing = hosts.get(planet.hostName);
+        if (existing) existing.planets.push(planet);
+        else hosts.set(planet.hostName, { ra: planet.ra, dec: planet.dec, planets: [planet] });
+      }
+      if (!exoplanetLayerRef.current) {
+        exoplanetLayerRef.current = api.catalog({
+          name: "Confirmed exoplanet host stars · NASA Exoplanet Archive",
+          color: "#82d6e4",
+          shape: "diamond",
+          sourceSize: 12,
+          displayLabel: true,
+          labelColumn: "hostName",
+          labelColor: "#a9f0f6",
+          labelFont: "bold 11px sans-serif",
+          onClick: "showPopup",
+        });
+        aladin.addCatalog(exoplanetLayerRef.current);
+      } else {
+        exoplanetLayerRef.current.removeAll?.();
+        exoplanetLayerRef.current.show?.();
+      }
+      const sources = Array.from(hosts.entries()).map(([hostName, host]) => api.marker(
+        host.ra,
+        host.dec,
+        {
+          popupTitle: hostName + " · confirmed exoplanet host",
+          popupDesc: [
+            "<strong>Confirmed planets in the NASA Exoplanet Archive</strong>",
+            ...host.planets.map((planet) => {
+              const facts = [
+                planet.radiusEarth === null ? "" : "Radius " + fixed(planet.radiusEarth, 2) + " Earth radii",
+                planet.massEarth === null ? "" : "Mass " + fixed(planet.massEarth, 2) + " Earth masses",
+                planet.discoveryYear === null ? "" : "Discovered " + planet.discoveryYear,
+                planet.discoveryMethod || "",
+              ].filter(Boolean).join(" · ");
+              return escapeHtml(planet.planetName) + (facts ? " — " + escapeHtml(facts) : "");
+            }),
+            "<em>Marker identifies the host star, not a resolved image of the planet.</em>",
+          ].join("<br/>"),
+        },
+        {
+          hostName,
+          planetNames: host.planets.map((planet) => planet.planetName).join(", "),
+          ra: host.ra,
+          dec: host.dec,
+          source: "NASA Exoplanet Archive · PS",
+        }
+      ));
+      exoplanetLayerRef.current.addSources(sources);
+      setExoplanetStatus(results.length
+        ? results.length + " confirmed planet(s) around " + hosts.size + " host star(s) in this field. Click a marker for details."
+        : "No confirmed exoplanet host stars were found inside this field. Try a wider field or another target.");
+    } catch (error) {
+      setExoplanetStatus(error instanceof Error ? error.message : "Could not load exoplanet catalogue.");
+      setExoplanets([]);
+    } finally {
+      setExoplanetLoading(false);
+    }
+  }, []);
+
+  const labelObjectsInField = useCallback(() => {
+    const aladin = aladinRef.current;
+    const api = aladinApiRef.current;
+    if (!aladin || !api) return;
+    const [ra, dec] = aladin.getRaDec();
+    const currentFov = aladin.getFoV();
+    const radius = Math.min(5, Math.max(0.03, Math.hypot(currentFov[0], currentFov[1]) / 2));
+    setSimbadStatus("Loading named astronomical objects around this field…");
+    simbadLayerRef.current?.hide?.();
+    api.catalogFromSimbad(
+      { ra, dec },
+      radius,
+      {
+        name: "SIMBAD named astronomical objects",
+        shape: "plus",
+        color: "#f0a0ea",
+        sourceSize: 7,
+        displayLabel: true,
+        labelColumn: "main_id",
+        labelColor: "#f7c5ef",
+        labelFont: "11px sans-serif",
+        onClick: "showPopup",
+        limit: 250,
+      },
+      (catalog) => {
+        simbadLayerRef.current = catalog;
+        aladin.addCatalog(catalog);
+        setSimbadStatus("SIMBAD object labels loaded. Click a marker to inspect its catalogue entry.");
+      },
+      () => setSimbadStatus("SIMBAD could not return labels for this field. The sky survey remains available.")
+    );
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,6 +316,7 @@ export function AladinFinder() {
         showSimbadPointerControl: true,
         showCooGrid: true,
       });
+      aladinApiRef.current = aladinApi;
       aladin.showReticle(true);
       aladinRef.current = aladin;
       aladin.on("positionChanged", (position) => {
@@ -99,6 +344,17 @@ export function AladinFinder() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    const initialLoad = window.setTimeout(() => { void refreshSolarPlanets(); }, 150);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refreshSolarPlanets();
+    }, 5 * 60 * 1000);
+    return () => {
+      window.clearTimeout(initialLoad);
+      window.clearInterval(interval);
+    };
+  }, [refreshSolarPlanets]);
 
   function searchTarget(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -203,6 +459,93 @@ export function AladinFinder() {
         <span>RA <strong>{fixed(center[0])}°</strong></span>
         <span>DEC <strong>{fixed(center[1])}°</strong></span>
         <span>FOV <strong>{fixed(fov, 3)}°</strong></span>
+      </div>
+      <div className="st-aladin-finder__object-tools">
+        <div className="st-aladin-finder__tools-heading">
+          <div>
+            <strong>IDENTIFY WHAT IS IN THE SKY</strong>
+            <small>Load names and planet positions from real astronomical catalogues.</small>
+          </div>
+          <Tags size={17} />
+        </div>
+        <div className="st-aladin-finder__tool-buttons">
+          <button type="button" onClick={labelObjectsInField} disabled={status !== "ready"}>
+            <Tags size={14} /> LABEL OBJECTS IN THIS FIELD
+          </button>
+          <button type="button" onClick={() => void findExoplanetsInField()} disabled={status !== "ready" || exoplanetLoading}>
+            {exoplanetLoading ? <LoaderCircle size={14} className="is-spinning" /> : <Orbit size={14} />}
+            FIND CONFIRMED EXOPLANETS HERE
+          </button>
+          <button type="button" onClick={() => void refreshSolarPlanets()} disabled={status !== "ready" || solarStatus === "loading"}>
+            {solarStatus === "loading" ? <LoaderCircle size={14} className="is-spinning" /> : <Orbit size={14} />}
+            REFRESH SOLAR-SYSTEM POSITIONS
+          </button>
+        </div>
+        {simbadStatus && <p className="st-aladin-finder__layer-status">{simbadStatus}</p>}
+
+        <div className="st-aladin-finder__planet-panel">
+          <div className="st-aladin-finder__panel-head">
+            <span><Orbit size={13} /> SOLAR SYSTEM · LIVE EPHEMERIS</span>
+            <small>{solarStatus === "ready" ? "JPL HORIZONS" : solarStatus === "loading" ? "UPDATING" : "UNAVAILABLE"}</small>
+          </div>
+          <p className="st-aladin-finder__panel-note">
+            Current geocentric positions. Select a planet to centre the finder on its real sky coordinates.
+          </p>
+          {solarStatus === "error" && <p className="st-aladin-finder__layer-status is-error">{solarMessage}</p>}
+          {solarPlanets.length > 0 ? (
+            <div className="st-aladin-finder__planet-list">
+              {solarPlanets.map((planet) => (
+                <button type="button" key={planet.name} onClick={() => {
+                  aladinRef.current?.gotoRaDec(planet.ra, planet.dec);
+                  setCenter([planet.ra, planet.dec]);
+                  setRaInput(planet.ra.toFixed(4));
+                  setDecInput(planet.dec.toFixed(4));
+                  setFinderError("");
+                }}>
+                  <strong>{planet.name}</strong>
+                  <span>RA {fixed(planet.ra, 3)}° · Dec {fixed(planet.dec, 3)}°</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="st-aladin-finder__panel-note">{solarMessage}</p>
+          )}
+          {solarFetchedAt && <small className="st-aladin-finder__updated">Updated {new Date(solarFetchedAt).toLocaleTimeString()} · UTC ephemeris</small>}
+        </div>
+
+        <div className="st-aladin-finder__exoplanet-panel">
+          <div className="st-aladin-finder__panel-head">
+            <span><Target size={13} /> CONFIRMED EXOPLANETS IN CURRENT FIELD</span>
+            <small>NASA EXOPLANET ARCHIVE</small>
+          </div>
+          {exoplanetStatus ? (
+            <>
+              <p className="st-aladin-finder__layer-status">{exoplanetStatus}</p>
+              {exoplanets.length > 0 && (
+                <div className="st-aladin-finder__exoplanet-list">
+                  {exoplanets.map((planet) => (
+                    <button type="button" key={planet.planetName} onClick={() => {
+                      aladinRef.current?.gotoRaDec(planet.ra, planet.dec);
+                      setCenter([planet.ra, planet.dec]);
+                      setRaInput(planet.ra.toFixed(4));
+                      setDecInput(planet.dec.toFixed(4));
+                    }}>
+                      <strong>{planet.planetName}</strong>
+                      <span>{planet.hostName}{planet.discoveryYear ? " · " + planet.discoveryYear : ""}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="st-aladin-finder__panel-note">
+              Search the visible sky area to list confirmed exoplanets and mark their host stars.
+            </p>
+          )}
+          <p className="st-aladin-finder__panel-note">
+            Exoplanets are too distant to appear as separate dots in this optical survey. Their markers identify the stars they orbit; select a marker to see the confirmed planet names.
+          </p>
+        </div>
       </div>
       <p className="st-aladin-finder__disclaimer">
         <strong>Finder chart, not a live telescope exposure.</strong> This is genuine archival DSS2 survey data from the CDS Aladin service.
