@@ -4699,3 +4699,15 @@ body { background: #f5f4f0; color: #20262b; }
   .st-space-ops__mission-tabs button small { width: 100%; margin-left: 21px; }
   .st-space-ops__image-grid { grid-template-columns: 1fr; }
 }
+
+
+.st-space-ops__gallery-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: #8e6b43;
+  font: 600 8px var(--font-instrument);
+  letter-spacing: .04em;
+}
+.st-space-ops__gallery-link:hover { color: #5e452c; }
