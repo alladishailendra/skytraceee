@@ -7,6 +7,7 @@ import {
   ObservatoryCreation,
 } from "@/components/research/research-creation-forms";
 import { PublicObservatoryNetwork } from "@/components/observatory/public-observatory-network";
+import { SpaceTelescopeOperations } from "@/components/space/space-telescope-operations";
 
 function formatCoordinate(value: number | null) {
   return value === null ? "—" : value.toFixed(5) + "°";
@@ -61,6 +62,8 @@ export default async function ObservatoryPage() {
           <span>REAL PROVIDER FEEDS / NO GENERATED SPACE IMAGES</span>
         </div>
       </header>
+
+      <SpaceTelescopeOperations variant="observatory" />
 
       <PublicObservatoryNetwork localStations={stations.map((station) => ({ id: station.id, name: station.name, location_name: station.location_name }))} />
 
