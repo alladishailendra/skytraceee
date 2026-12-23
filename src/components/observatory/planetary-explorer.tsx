@@ -310,7 +310,15 @@ export function PlanetaryExplorer() {
             <Search size={15} />
             <input
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setSearch(value);
+                const exact = PLANETS.find((planet) =>
+                  planet.name.toLowerCase() === value.trim().toLowerCase() ||
+                  planet.id === value.trim().toLowerCase()
+                );
+                if (exact) choosePlanet(exact.id);
+              }}
               placeholder="Search Earth, Mars, Moon…"
               aria-label="Search planets and dwarf planets"
             />
