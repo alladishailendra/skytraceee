@@ -69,6 +69,7 @@ const MISSION_META: Record<Mission, {
   short: string;
   liveUrl: string;
   imageQuery: string;
+  imageGalleryUrl: string;
   description: string;
 }> = {
   webb: {
