@@ -62,7 +62,7 @@ export default async function ObservatoryPage() {
         </div>
       </header>
 
-      <PublicObservatoryNetwork />
+      <PublicObservatoryNetwork localStations={stations.map((station) => ({ id: station.id, name: station.name, location_name: station.location_name }))} />
 
       {queryErrors.length > 0 && (
         <p className="st-observatory-warning" role="status">
