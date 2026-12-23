@@ -183,15 +183,19 @@ export function SpaceTelescopeOperations({ variant = "observatory" }: { variant?
   }, []);
 
   useEffect(() => {
-    void loadSchedules();
+    const initialLoad = window.setTimeout(() => { void loadSchedules(); }, 0);
     const interval = window.setInterval(() => {
       if (document.visibilityState === "visible") void loadSchedules();
     }, 180000);
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearTimeout(initialLoad);
+      window.clearInterval(interval);
+    };
   }, [loadSchedules]);
 
   useEffect(() => {
-    void loadImages(mission);
+    const initialLoad = window.setTimeout(() => { void loadImages(mission); }, 0);
+    return () => window.clearTimeout(initialLoad);
   }, [mission, loadImages]);
 
   useEffect(() => {
