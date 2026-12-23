@@ -4910,3 +4910,430 @@ body { background: #f5f4f0; color: #20262b; }
   font: 600 8px var(--font-instrument);
 }
 .st-aladin-finder__exoplanet-search button:disabled { opacity: .5; cursor: not-allowed; }
+
+
+/* 3D Planetary Explorer — NASA Eyes, NASA Worldview and NASA Solar System Treks */
+.st-planetary-explorer {
+  margin: 42px 0 46px;
+  padding-bottom: 38px;
+  border-bottom: 1px solid #d5d2c9;
+  color: #263136;
+}
+.st-planetary-explorer__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 22px;
+  margin-bottom: 22px;
+}
+.st-planetary-explorer__heading h2 {
+  margin: 9px 0 0;
+  color: #263136;
+  font-size: clamp(2rem, 3.6vw, 3.1rem);
+  font-weight: 500;
+  letter-spacing: -.06em;
+}
+.st-planetary-explorer__heading h2 em {
+  color: #98754e;
+  font-family: Georgia,serif;
+  font-weight: 400;
+}
+.st-planetary-explorer__heading p {
+  max-width: 710px;
+  margin: 10px 0 0;
+  color: #778184;
+  font-size: 11px;
+  line-height: 1.8;
+}
+.st-planetary-explorer__source-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #d6d2c8;
+  color: #7a8586;
+  font: 500 8px var(--font-instrument);
+  letter-spacing: .11em;
+}
+.st-planetary-explorer__source-badge svg { color: #9a774e; }
+.st-planetary-explorer__shell {
+  display: grid;
+  grid-template-columns: minmax(205px,.33fr) minmax(0,1.67fr);
+  gap: 17px;
+  padding: 14px;
+  background: #171d22;
+  color: #e6ebe7;
+}
+.st-planetary-explorer__sidebar {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border-right: 1px solid #394347;
+  padding-right: 13px;
+}
+.st-planetary-explorer__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid #3c484b;
+  background: #20292d;
+  color: #c4a77e;
+}
+.st-planetary-explorer__search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #edf1ee;
+  font: 10px var(--font-instrument);
+}
+.st-planetary-explorer__search input::placeholder { color: #788587; }
+.st-planetary-explorer__body-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+}
+.st-planetary-explorer__body-list > button {
+  display: grid;
+  grid-template-columns: 19px minmax(0,1fr) 13px;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 10px 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #b9c3bf;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color .16s ease, background .16s ease;
+}
+.st-planetary-explorer__body-list > button:hover,
+.st-planetary-explorer__body-list > button.is-active {
+  border-color: #465251;
+  background: #263033;
+}
+.st-planetary-explorer__body-list > button.is-active {
+  box-shadow: inset 2px 0 #c5a477;
+}
+.st-planetary-explorer__body-list > button > span:nth-child(2) {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.st-planetary-explorer__body-list strong {
+  color: #e4e9e5;
+  font-size: 10px;
+  font-weight: 600;
+}
+.st-planetary-explorer__body-list small {
+  color: #899594;
+  font: 7px var(--font-instrument);
+  letter-spacing: .08em;
+}
+.st-planetary-explorer__body-mark {
+  width: 15px;
+  height: 15px;
+  border: 1px solid rgba(235,240,236,.38);
+  border-radius: 50%;
+  box-shadow: inset -4px -2px 0 rgba(0,0,0,.3);
+}
+.st-planetary-explorer__body-mark.is-earth { background: radial-gradient(circle at 33% 28%,#a6c7b1,#4a876f 48%,#24465b); }
+.st-planetary-explorer__body-mark.is-moon { background: radial-gradient(circle at 35% 30%,#e1e0d6,#8b908e 60%,#424c50); }
+.st-planetary-explorer__body-mark.is-mercury { background: radial-gradient(circle at 35% 30%,#b7a99a,#74695e 65%,#373b40); }
+.st-planetary-explorer__body-mark.is-venus { background: radial-gradient(circle at 35% 30%,#f1d39e,#c18850 65%,#654a38); }
+.st-planetary-explorer__body-mark.is-mars { background: radial-gradient(circle at 35% 30%,#e7a27a,#a94c37 65%,#542d2b); }
+.st-planetary-explorer__body-mark.is-jupiter { background: repeating-linear-gradient(0deg,#a97851 0 2px,#e6c79e 2px 4px,#8c543a 4px 6px); }
+.st-planetary-explorer__body-mark.is-saturn { background: radial-gradient(ellipse at center,#d5bf92 0 38%,#9b835d 39% 57%,transparent 58%),linear-gradient(0deg,transparent 37%,#bea982 38% 62%,transparent 63%); }
+.st-planetary-explorer__body-mark.is-uranus { background: radial-gradient(circle at 35% 30%,#b9e4df,#65a5a9 65%,#365b75); }
+.st-planetary-explorer__body-mark.is-neptune { background: radial-gradient(circle at 35% 30%,#84b8f5,#315bb4 65%,#172b60); }
+.st-planetary-explorer__body-mark.is-pluto { background: radial-gradient(circle at 35% 30%,#e3c8a5,#927f70 65%,#51453e); }
+.st-planetary-explorer__no-match {
+  margin: 0;
+  padding: 14px 8px;
+  color: #899492;
+  font-size: 9px;
+}
+.st-planetary-explorer__sidebar-note {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding: 13px 3px 4px;
+  border-top: 1px solid #394347;
+  color: #c5a477;
+}
+.st-planetary-explorer__sidebar-note svg { flex: 0 0 auto; margin-top: 2px; }
+.st-planetary-explorer__sidebar-note p {
+  margin: 0;
+  color: #8f9b98;
+  font-size: 8px;
+  line-height: 1.7;
+}
+.st-planetary-explorer__workspace { min-width: 0; }
+.st-planetary-explorer__topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 2px 1px 12px;
+  border-bottom: 1px solid #394347;
+}
+.st-planetary-explorer__topline > div:first-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.st-planetary-explorer__topline > div:first-child span {
+  color: #9daaa6;
+  font: 8px var(--font-instrument);
+  letter-spacing: .12em;
+}
+.st-planetary-explorer__topline strong {
+  color: #f0f2ed;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -.025em;
+}
+.st-planetary-explorer__topline small {
+  color: #9caa9f;
+  font: 8px var(--font-instrument);
+  letter-spacing: .07em;
+}
+.st-planetary-explorer__viewer-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+.st-planetary-explorer__viewer-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 31px;
+  padding: 0 9px;
+  border: 1px solid #465253;
+  background: #20292d;
+  color: #bfc9c4;
+  cursor: pointer;
+  font: 500 8px var(--font-instrument);
+  letter-spacing: .04em;
+}
+.st-planetary-explorer__viewer-actions button.is-active {
+  border-color: #b99a70;
+  background: #c1a177;
+  color: #151a1d;
+}
+.st-planetary-explorer__viewer-actions button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+.st-planetary-explorer__viewer-actions button:last-child { width: 32px; padding: 0; }
+.st-planetary-explorer__viewport {
+  position: relative;
+  width: 100%;
+  height: clamp(390px, 49vw, 660px);
+  overflow: hidden;
+  background: #040608;
+}
+.st-planetary-explorer__viewport iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #040608;
+}
+.st-planetary-explorer__viewer-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 1px 11px;
+  border-bottom: 1px solid #3a4547;
+  color: #879492;
+  font: 7px var(--font-instrument);
+  letter-spacing: .06em;
+}
+.st-planetary-explorer__viewer-foot a {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 6px;
+  color: #c5a477;
+  font-weight: 600;
+}
+.st-planetary-explorer__body-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  padding: 16px 1px 13px;
+}
+.st-planetary-explorer__body-intro h3 {
+  margin: 5px 0 0;
+  color: #f0f2ed;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -.04em;
+}
+.st-planetary-explorer__body-intro p {
+  max-width: 700px;
+  margin: 6px 0 0;
+  color: #aab5b0;
+  font-size: 9px;
+  line-height: 1.75;
+}
+.st-planetary-explorer__profile-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  color: #c5a477;
+  font: 8px var(--font-instrument);
+  letter-spacing: .07em;
+}
+.st-planetary-explorer__facts {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  border-top: 1px solid #394347;
+  border-left: 1px solid #394347;
+}
+.st-planetary-explorer__facts > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 12px;
+  border-right: 1px solid #394347;
+  border-bottom: 1px solid #394347;
+}
+.st-planetary-explorer__facts span {
+  color: #91a09a;
+  font: 7px var(--font-instrument);
+  letter-spacing: .09em;
+}
+.st-planetary-explorer__facts strong {
+  overflow-wrap: anywhere;
+  color: #e5eae4;
+  font: 500 11px var(--font-instrument);
+  font-variant-numeric: tabular-nums;
+}
+.st-planetary-explorer__environment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+.st-planetary-explorer__environment article {
+  padding: 12px;
+  border: 1px solid #394347;
+  background: #1c2529;
+}
+.st-planetary-explorer__environment article span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #c5a477;
+  font: 500 8px var(--font-instrument);
+  letter-spacing: .1em;
+}
+.st-planetary-explorer__environment article p {
+  margin: 7px 0 0;
+  color: #aab5b0;
+  font-size: 9px;
+  line-height: 1.7;
+}
+.st-planetary-explorer__atlas-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #4a5149;
+  background: #222b2d;
+  color: #c5a477;
+}
+.st-planetary-explorer__atlas-note > svg { flex: 0 0 auto; margin-top: 2px; }
+.st-planetary-explorer__atlas-note strong {
+  display: block;
+  color: #e3e9e2;
+  font-size: 9px;
+  font-weight: 600;
+}
+.st-planetary-explorer__atlas-note p {
+  margin: 5px 0 0;
+  color: #a9b4af;
+  font-size: 9px;
+  line-height: 1.7;
+}
+.st-planetary-explorer__atlas-note a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: #d0b084;
+  font: 600 8px var(--font-instrument);
+  letter-spacing: .05em;
+}
+.st-planetary-explorer__provenance {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 1px 1px;
+}
+.st-planetary-explorer__provenance span {
+  color: #87938f;
+  font-size: 8px;
+  line-height: 1.6;
+}
+.st-planetary-explorer__provenance a {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  flex: 0 0 auto;
+  gap: 6px;
+  color: #c5a477;
+  font: 600 7px var(--font-instrument);
+  white-space: nowrap;
+}
+
+@media (max-width: 1050px) {
+  .st-planetary-explorer__shell { grid-template-columns: 1fr; }
+  .st-planetary-explorer__sidebar {
+    border-right: 0;
+    border-bottom: 1px solid #394347;
+    padding: 0 0 12px;
+  }
+  .st-planetary-explorer__body-list {
+    display: grid;
+    grid-template-columns: repeat(5,minmax(0,1fr));
+  }
+  .st-planetary-explorer__body-list > button { grid-template-columns: 15px minmax(0,1fr); }
+  .st-planetary-explorer__body-list > button > svg { display: none; }
+  .st-planetary-explorer__sidebar-note { margin-top: 8px; }
+}
+@media (max-width: 700px) {
+  .st-planetary-explorer__heading { align-items: flex-start; flex-direction: column; }
+  .st-planetary-explorer__source-badge { display: none; }
+  .st-planetary-explorer__shell { padding: 8px; }
+  .st-planetary-explorer__body-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .st-planetary-explorer__viewer-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .st-planetary-explorer__viewer-actions button { padding: 0 7px; font-size: 7px; }
+  .st-planetary-explorer__viewport { height: 440px; }
+  .st-planetary-explorer__facts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .st-planetary-explorer__environment { grid-template-columns: 1fr; }
+  .st-planetary-explorer__body-intro { align-items: flex-start; flex-direction: column; }
+  .st-planetary-explorer__provenance { flex-direction: column; }
+}
+@media (max-width: 420px) {
+  .st-planetary-explorer__topline { align-items: flex-start; flex-direction: column; }
+  .st-planetary-explorer__viewer-actions { justify-content: flex-start; }
+  .st-planetary-explorer__viewport { height: 390px; }
+  .st-planetary-explorer__viewer-foot { align-items: flex-start; flex-direction: column; }
+}
