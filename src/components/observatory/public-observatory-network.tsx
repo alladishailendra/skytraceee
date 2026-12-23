@@ -191,7 +191,7 @@ export function PublicObservatoryNetwork({ localStations = [] }: { localStations
         </div>
       </div>
 
-      <div className="st-public-observatory__own-instruments" id="my-observatories">
+      <div className="st-public-observatory__own-instruments">
         <div className="st-public-observatory__own-heading">
           <div>
             <span className="st-observatory-eyebrow">02 / YOUR OWN OBSERVATORY</span>
