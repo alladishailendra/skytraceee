@@ -4868,3 +4868,45 @@ body { background: #f5f4f0; color: #20262b; }
   .st-aladin-finder__exoplanet-list { grid-template-columns: 1fr; }
   .st-aladin-finder__panel-head { align-items: flex-start; flex-direction: column; gap: 4px; }
 }
+
+
+.st-aladin-finder__exoplanet-search {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+}
+.st-aladin-finder__exoplanet-search label {
+  color: #9eaaa7;
+  font: 8px var(--font-instrument);
+  letter-spacing: .08em;
+}
+.st-aladin-finder__exoplanet-search > div {
+  display: flex;
+  gap: 5px;
+}
+.st-aladin-finder__exoplanet-search input {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid #3b4649;
+  border-radius: 0;
+  outline: 0;
+  background: #1a2226;
+  color: #edf0ed;
+  font: 10px var(--font-instrument);
+}
+.st-aladin-finder__exoplanet-search input:focus { border-color: #b99b70; }
+.st-aladin-finder__exoplanet-search button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px;
+  border: 1px solid #a98860;
+  background: #a98860;
+  color: #171b1c;
+  cursor: pointer;
+  font: 600 8px var(--font-instrument);
+}
+.st-aladin-finder__exoplanet-search button:disabled { opacity: .5; cursor: not-allowed; }
