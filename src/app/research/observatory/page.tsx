@@ -8,6 +8,7 @@ import {
 } from "@/components/research/research-creation-forms";
 import { PublicObservatoryNetwork } from "@/components/observatory/public-observatory-network";
 import { SpaceTelescopeOperations } from "@/components/space/space-telescope-operations";
+import { PlanetaryExplorer } from "@/components/observatory/planetary-explorer";
 
 function formatCoordinate(value: number | null) {
   return value === null ? "—" : value.toFixed(5) + "°";
@@ -53,15 +54,17 @@ export default async function ObservatoryPage() {
         <span className="st-observatory-eyebrow">SKYTRACE / OBSERVATION / INSTRUMENTATION</span>
         <h1>Where science<br /><em>meets the sky.</em></h1>
         <p>
-          Watch genuine public sky feeds, follow scheduled telescope broadcasts,
-          track official space-telescope observations and reach remote observing
-          services. No synthetic sky imagery.
+          Explore real planetary surfaces in 3D, inspect NASA spacecraft-derived maps,
+          follow Hubble and Webb observations, and identify celestial targets using
+          astronomical catalogues. Every view is labelled with its source and data type.
         </p>
         <div className="st-observatory-hero__footer">
           <span>OBSERVATORY NETWORK / LIVE PUBLIC SOURCES</span>
           <span>REAL PROVIDER FEEDS / NO GENERATED SPACE IMAGES</span>
         </div>
       </header>
+
+      <PlanetaryExplorer />
 
       <SpaceTelescopeOperations variant="observatory" />
 
