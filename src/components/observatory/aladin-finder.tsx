@@ -58,11 +58,12 @@ export function AladinFinder() {
       }
 
       await window.__skytraceAladinPromise;
-      if (!window.A) throw new Error("The sky-survey viewer did not initialise.");
-      await window.A.init;
+      const aladinApi = window.A;
+      if (!aladinApi) throw new Error("The sky-survey viewer did not initialise.");
+      await aladinApi.init;
       if (cancelled || !containerRef.current || aladinRef.current) return;
 
-      const aladin = window.A.aladin(containerRef.current, {
+      const aladin = aladinApi.aladin(containerRef.current, {
         survey: "P/DSS2/color",
         target: "M51",
         fov: 0.7,
