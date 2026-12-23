@@ -346,7 +346,8 @@ export function AladinFinder() {
   }, []);
 
   useEffect(() => {
-    const initialLoad = window.setTimeout(() => { void refreshSolarPlanets(); }, 150);
+    if (status !== "ready") return;
+    const initialLoad = window.setTimeout(() => { void refreshSolarPlanets(); }, 0);
     const interval = window.setInterval(() => {
       if (document.visibilityState === "visible") void refreshSolarPlanets();
     }, 5 * 60 * 1000);
@@ -354,7 +355,7 @@ export function AladinFinder() {
       window.clearTimeout(initialLoad);
       window.clearInterval(interval);
     };
-  }, [refreshSolarPlanets]);
+  }, [status, refreshSolarPlanets]);
 
   function searchTarget(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
