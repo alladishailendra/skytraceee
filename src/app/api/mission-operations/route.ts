@@ -99,9 +99,10 @@ export async function GET() {
   const now = new Date();
   const begin = new Date(now.getTime() - 24 * 60 * 60 * 1000);
   const end = new Date(now.getTime() + 8 * 24 * 60 * 60 * 1000);
-  const endpoint = new URL("https://science.data.nasa.gov/across/api/v1/schedule");
+  const endpoint = new URL("https://science.data.nasa.gov/across/api/v1/schedule/history");
   endpoint.searchParams.set("page", "1");
   endpoint.searchParams.set("page_limit", "100");
+  endpoint.searchParams.set("include_observations", "true");
   endpoint.searchParams.set("date_range_begin", begin.toISOString());
   endpoint.searchParams.set("date_range_end", end.toISOString());
   endpoint.searchParams.append("telescope_names", "James Webb Space Telescope");
@@ -118,9 +119,10 @@ export async function GET() {
 
     // Some API gateways do not accept repeated array query values. Retry with the date window only.
     if (!response.ok) {
-      const fallback = new URL("https://science.data.nasa.gov/across/api/v1/schedule");
+      const fallback = new URL("https://science.data.nasa.gov/across/api/v1/schedule/history");
       fallback.searchParams.set("page", "1");
       fallback.searchParams.set("page_limit", "100");
+      fallback.searchParams.set("include_observations", "true");
       fallback.searchParams.set("date_range_begin", begin.toISOString());
       fallback.searchParams.set("date_range_end", end.toISOString());
       response = await fetch(fallback, {
@@ -163,7 +165,7 @@ export async function GET() {
       source: {
         name: "NASA Astrophysics Cross-observatory Science Support (ACROSS)",
         url: "https://science.data.nasa.gov/across/app/schedules",
-        api: "https://science.data.nasa.gov/across/api/v1/schedule",
+        api: "https://science.data.nasa.gov/across/api/v1/schedule/history",
         note: "Schedule metadata is not spacecraft telemetry. Planned and scheduled windows can differ from execution; performed records indicate reported observations.",
       },
     }, { headers: { "Cache-Control": "private, no-store, max-age=0" } });
