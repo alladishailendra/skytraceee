@@ -76,6 +76,7 @@ const MISSION_META: Record<Mission, {
     short: "JWST",
     liveUrl: "https://spacetelescopelive.org/webb",
     imageQuery: "James Webb Space Telescope",
+    imageGalleryUrl: "https://science.nasa.gov/mission/webb/multimedia/images/",
     description: "Infrared observations of the early universe, galaxies, stars, exoplanets and planetary systems.",
   },
   hubble: {
@@ -83,6 +84,7 @@ const MISSION_META: Record<Mission, {
     short: "HST",
     liveUrl: "https://spacetelescopelive.org/hubble",
     imageQuery: "Hubble Space Telescope",
+    imageGalleryUrl: "https://science.nasa.gov/mission/hubble/multimedia/hubble-images/",
     description: "Ultraviolet, visible and near-infrared observations of galaxies, stars, nebulae and the solar system.",
   },
 };
@@ -164,7 +166,12 @@ export function SpaceTelescopeOperations({ variant = "observatory" }: { variant?
       const payload = await response.json() as NasaImagePayload;
       if (!response.ok) throw new Error(payload.error || "NASA image archive is unavailable.");
       const results = Array.isArray(payload.results) ? payload.results : [];
-      setImages(results.filter((item) => Boolean(item.previewUrl)).slice(0, 6));
+      const nonIllustrationImages = results.filter((item) => {
+        const description = (item.title + " " + item.description).toLowerCase();
+        const isConceptArt = /artist.?s concept|artist.?s impression|illustration|concept art|rendering|infographic|diagram|schematic/.test(description);
+        return Boolean(item.previewUrl) && !isConceptArt;
+      });
+      setImages(nonIllustrationImages.slice(0, 6));
       setImageFetchedAt(new Date().toISOString());
     } catch (error) {
       setImages([]);
