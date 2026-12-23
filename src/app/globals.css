@@ -4711,3 +4711,160 @@ body { background: #f5f4f0; color: #20262b; }
   letter-spacing: .04em;
 }
 .st-space-ops__gallery-link:hover { color: #5e452c; }
+
+
+/* Named astronomical objects and live planet layers in the Aladin finder */
+.st-aladin-finder__object-tools {
+  border-top: 1px solid #343d40;
+  background: #11171b;
+  color: #e5eae5;
+}
+.st-aladin-finder__tools-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 11px 8px;
+  color: #c8ad82;
+}
+.st-aladin-finder__tools-heading strong {
+  display: block;
+  color: #dbe2dd;
+  font: 600 8px var(--font-instrument);
+  letter-spacing: .11em;
+}
+.st-aladin-finder__tools-heading small {
+  display: block;
+  margin-top: 4px;
+  color: #9ca8a5;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.st-aladin-finder__tool-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 4px 11px 10px;
+}
+.st-aladin-finder__tool-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 31px;
+  padding: 0 9px;
+  border: 1px solid #4b5858;
+  background: #1a2428;
+  color: #d6dfda;
+  cursor: pointer;
+  font: 500 8px var(--font-instrument);
+  letter-spacing: .035em;
+}
+.st-aladin-finder__tool-buttons button:hover:not(:disabled) {
+  border-color: #b99a70;
+  color: #f0d5ae;
+}
+.st-aladin-finder__tool-buttons button:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+.st-aladin-finder__tool-buttons svg { color: #c6a77c; }
+.st-aladin-finder__tool-buttons .is-spinning {
+  animation: st-space-spin 1s linear infinite;
+}
+.st-aladin-finder__layer-status {
+  margin: 0;
+  padding: 7px 11px 9px;
+  color: #a8b6ae;
+  font-size: 9px;
+  line-height: 1.6;
+}
+.st-aladin-finder__layer-status.is-error { color: #e2a69b; }
+.st-aladin-finder__planet-panel,
+.st-aladin-finder__exoplanet-panel {
+  padding: 10px 11px 12px;
+  border-top: 1px solid #303a3d;
+}
+.st-aladin-finder__panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.st-aladin-finder__panel-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #c5d1ca;
+  font: 500 8px var(--font-instrument);
+  letter-spacing: .08em;
+}
+.st-aladin-finder__panel-head svg { color: #c6a77c; }
+.st-aladin-finder__panel-head small {
+  color: #998d79;
+  font: 8px var(--font-instrument);
+  letter-spacing: .04em;
+  text-align: right;
+}
+.st-aladin-finder__panel-note {
+  margin: 6px 0 0;
+  color: #9ca9a5;
+  font-size: 9px;
+  line-height: 1.65;
+}
+.st-aladin-finder__planet-list,
+.st-aladin-finder__exoplanet-list {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 5px;
+  margin-top: 9px;
+}
+.st-aladin-finder__planet-list button,
+.st-aladin-finder__exoplanet-list button {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 7px 8px;
+  border: 1px solid #344145;
+  background: #182125;
+  color: #c8d1cc;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.st-aladin-finder__planet-list button:hover,
+.st-aladin-finder__exoplanet-list button:hover {
+  border-color: #b99a70;
+  background: #202c30;
+}
+.st-aladin-finder__planet-list strong,
+.st-aladin-finder__exoplanet-list strong {
+  overflow: hidden;
+  max-width: 100%;
+  color: #e4d0ae;
+  font-size: 9px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-aladin-finder__planet-list span,
+.st-aladin-finder__exoplanet-list span {
+  color: #9ea9a5;
+  font: 8px var(--font-instrument);
+  line-height: 1.5;
+}
+.st-aladin-finder__updated {
+  display: block;
+  margin-top: 8px;
+  color: #798986;
+  font: 8px var(--font-instrument);
+}
+@media (max-width: 520px) {
+  .st-aladin-finder__tool-buttons { flex-direction: column; }
+  .st-aladin-finder__tool-buttons button { justify-content: flex-start; }
+  .st-aladin-finder__planet-list,
+  .st-aladin-finder__exoplanet-list { grid-template-columns: 1fr; }
+  .st-aladin-finder__panel-head { align-items: flex-start; flex-direction: column; gap: 4px; }
+}
