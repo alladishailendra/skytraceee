@@ -108,6 +108,7 @@ export function AladinFinder() {
   const [exoplanets, setExoplanets] = useState<Exoplanet[]>([]);
   const [exoplanetStatus, setExoplanetStatus] = useState("");
   const [exoplanetLoading, setExoplanetLoading] = useState(false);
+  const [exoplanetQuery, setExoplanetQuery] = useState("");
   const [simbadStatus, setSimbadStatus] = useState("");
 
   const refreshSolarPlanets = useCallback(async () => {
@@ -251,6 +252,88 @@ export function AladinFinder() {
       setExoplanetLoading(false);
     }
   }, []);
+
+  const searchConfirmedExoplanets = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const term = exoplanetQuery.trim();
+    if (term.length < 2) {
+      setExoplanetStatus("Enter at least two characters, for example TRAPPIST-1 or Kepler-22 b.");
+      return;
+    }
+    const aladin = aladinRef.current;
+    const api = aladinApiRef.current;
+    if (!aladin || !api) return;
+
+    setExoplanetLoading(true);
+    setExoplanetStatus("Searching the full NASA confirmed-planet catalogue…");
+    try {
+      const response = await fetch("/api/sky/exoplanets?q=" + encodeURIComponent(term), { cache: "no-store" });
+      const payload = await response.json() as ExoplanetPayload;
+      if (!response.ok) throw new Error(payload.error || "NASA Exoplanet Archive search failed.");
+      const results = Array.isArray(payload.planets) ? payload.planets : [];
+      setExoplanets(results);
+
+      const hosts = new Map<string, { ra: number; dec: number; planets: Exoplanet[] }>();
+      for (const planet of results) {
+        const existing = hosts.get(planet.hostName);
+        if (existing) existing.planets.push(planet);
+        else hosts.set(planet.hostName, { ra: planet.ra, dec: planet.dec, planets: [planet] });
+      }
+      if (!exoplanetLayerRef.current) {
+        exoplanetLayerRef.current = api.catalog({
+          name: "Confirmed exoplanet host stars · NASA Exoplanet Archive",
+          color: "#82d6e4",
+          shape: "diamond",
+          sourceSize: 12,
+          displayLabel: true,
+          labelColumn: "hostName",
+          labelColor: "#a9f0f6",
+          labelFont: "bold 11px sans-serif",
+          onClick: "showPopup",
+        });
+        aladin.addCatalog(exoplanetLayerRef.current);
+      } else {
+        exoplanetLayerRef.current.removeAll?.();
+        exoplanetLayerRef.current.show?.();
+      }
+      const sources = Array.from(hosts.entries()).map(([hostName, host]) => api.marker(
+        host.ra,
+        host.dec,
+        {
+          popupTitle: hostName + " · confirmed exoplanet host",
+          popupDesc: [
+            "<strong>Confirmed planets in the NASA Exoplanet Archive</strong>",
+            ...host.planets.map((planet) => {
+              const facts = [
+                planet.radiusEarth === null ? "" : "Radius " + fixed(planet.radiusEarth, 2) + " Earth radii",
+                planet.massEarth === null ? "" : "Mass " + fixed(planet.massEarth, 2) + " Earth masses",
+                planet.discoveryYear === null ? "" : "Discovered " + planet.discoveryYear,
+                planet.discoveryMethod || "",
+              ].filter(Boolean).join(" · ");
+              return escapeHtml(planet.planetName) + (facts ? " — " + escapeHtml(facts) : "");
+            }),
+            "<em>Marker identifies the host star, not a resolved image of the planet.</em>",
+          ].join("<br/>"),
+        },
+        {
+          hostName,
+          planetNames: host.planets.map((planet) => planet.planetName).join(", "),
+          ra: host.ra,
+          dec: host.dec,
+          source: "NASA Exoplanet Archive · PS",
+        }
+      ));
+      exoplanetLayerRef.current.addSources(sources);
+      setExoplanetStatus(results.length
+        ? results.length + " confirmed catalogue match(es) across " + hosts.size + " host star(s). Select a name below to centre the sky map."
+        : "No confirmed planets or host stars matched that search. Try a host such as TRAPPIST-1 or a name such as Kepler-22 b.");
+    } catch (error) {
+      setExoplanetStatus(error instanceof Error ? error.message : "Could not search the confirmed-planet catalogue.");
+      setExoplanets([]);
+    } finally {
+      setExoplanetLoading(false);
+    }
+  }, [exoplanetQuery]);
 
   const labelObjectsInField = useCallback(() => {
     const aladin = aladinRef.current;
@@ -519,12 +602,27 @@ export function AladinFinder() {
             <span><Target size={13} /> CONFIRMED EXOPLANETS IN CURRENT FIELD</span>
             <small>NASA EXOPLANET ARCHIVE</small>
           </div>
+          <form className="st-aladin-finder__exoplanet-search" onSubmit={searchConfirmedExoplanets}>
+            <label htmlFor="skytrace-exoplanet-search">SEARCH ALL CONFIRMED EXOPLANETS</label>
+            <div>
+              <input
+                id="skytrace-exoplanet-search"
+                value={exoplanetQuery}
+                onChange={(event) => setExoplanetQuery(event.target.value)}
+                placeholder="Planet or host · e.g. TRAPPIST-1"
+              />
+              <button type="submit" disabled={status !== "ready" || exoplanetLoading}>
+                {exoplanetLoading ? <LoaderCircle size={13} className="is-spinning" /> : <Search size={13} />}
+                SEARCH
+              </button>
+            </div>
+          </form>
           {exoplanetStatus ? (
             <>
               <p className="st-aladin-finder__layer-status">{exoplanetStatus}</p>
               {exoplanets.length > 0 && (
                 <div className="st-aladin-finder__exoplanet-list">
-                  {exoplanets.map((planet) => (
+                  {exoplanets.slice(0, 24).map((planet) => (
                     <button type="button" key={planet.planetName} onClick={() => {
                       aladinRef.current?.gotoRaDec(planet.ra, planet.dec);
                       setCenter([planet.ra, planet.dec]);
