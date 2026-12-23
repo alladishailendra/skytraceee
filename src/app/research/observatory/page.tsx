@@ -79,7 +79,7 @@ export default async function ObservatoryPage() {
 
       <section className="st-observatory-registrations" id="my-observatories">
         <div>
-          <span className="st-observatory-eyebrow">04 / YOUR OBSERVATORY NETWORK</span>
+          <span className="st-observatory-eyebrow">03 / REGISTER YOUR OBSERVATORY</span>
           <h2>Register a site.<br /><em>Bring in your instruments.</em></h2>
           <p>Site registration records a location only. Device registration records equipment only; neither action establishes a live connection.</p>
         </div>
@@ -92,7 +92,7 @@ export default async function ObservatoryPage() {
       <section className="st-observatory-sites">
         <div className="st-observatory-section-head">
           <div>
-            <span className="st-observatory-eyebrow">05 / YOUR OBSERVING LOCATIONS</span>
+            <span className="st-observatory-eyebrow">04 / OBSERVING LOCATIONS</span>
             <h2>Your observing <em>sites.</em></h2>
           </div>
           <MapPin size={24} strokeWidth={1.2} />
@@ -134,7 +134,7 @@ export default async function ObservatoryPage() {
       <section className="st-observatory-devices">
         <div className="st-observatory-section-head">
           <div>
-            <span className="st-observatory-eyebrow">06 / YOUR INSTRUMENT INVENTORY</span>
+            <span className="st-observatory-eyebrow">05 / INSTRUMENT INVENTORY</span>
             <h2>The equipment <em>register.</em></h2>
             <p>Connection status is taken from stored device records and heartbeat timestamps.</p>
           </div>
