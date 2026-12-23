@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { GaiaFieldPlot } from "@/components/dashboard/gaia-field-plot";
 import { LiveRouteRefresh } from "@/components/ui/live-route-refresh";
+import { SpaceTelescopeOperations } from "@/components/space/space-telescope-operations";
 
 type DeviceRecord = {
   id: string;
@@ -109,17 +110,18 @@ export function MissionControlExperience(data: DashboardData) {
         <div className="st-mission-intro__copy">
           <span className="st-mission-eyebrow"><i /> SKYTRACE / MISSION CONTROL</span>
           <p className="st-mission-overline">YOUR WINDOW INTO THE UNIVERSE</p>
-          <h1>Look deeper.<br /><em>Ask better questions.</em></h1>
+          <h1>Know what is happening.<br /><em>Choose what to do next.</em></h1>
           <p className="st-mission-intro__description">
-            Explore astronomical data, follow your observations and bring
-            scientific questions into one connected research environment.
+            Mission Control brings your research activity, instrument health and
+            real Hubble and Webb observation schedules into one working view.
+            Use it to decide what to observe, review and analyse next.
           </p>
           <div className="st-mission-actions">
-            <Link href="/explore" className="st-mission-action-primary">
-              Explore the universe <ArrowUpRight size={16} />
+            <Link href="/research/observatory" className="st-mission-action-primary">
+              Open observatory network <ArrowUpRight size={16} />
             </Link>
-            <Link href="/catalogue" className="st-mission-action-secondary">
-              Open object catalogue <ArrowUpRight size={15} />
+            <Link href="/observation" className="st-mission-action-secondary">
+              Plan an observation <ArrowUpRight size={15} />
             </Link>
           </div>
         </div>
@@ -147,6 +149,8 @@ export function MissionControlExperience(data: DashboardData) {
           Some database queries could not be completed: {data.queryErrors.join(", ")}.
         </div>
       )}
+
+      <SpaceTelescopeOperations variant="mission-control" />
 
       <section className="st-mission-summary" aria-label="Workspace summary">
         <div className="st-mission-summary__heading">
