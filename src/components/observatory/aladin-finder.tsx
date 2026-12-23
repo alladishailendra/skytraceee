@@ -95,10 +95,10 @@ export function AladinFinder() {
   const simbadLayerRef = useRef<CatalogLayer | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [statusMessage, setStatusMessage] = useState("Loading the real sky survey…");
-  const [target, setTarget] = useState("M51");
-  const [raInput, setRaInput] = useState("202.4696");
-  const [decInput, setDecInput] = useState("47.1952");
-  const [center, setCenter] = useState<[number, number]>([202.4696, 47.1952]);
+  const [target, setTarget] = useState("TRAPPIST-1");
+  const [raInput, setRaInput] = useState("346.6220");
+  const [decInput, setDecInput] = useState("-5.0414");
+  const [center, setCenter] = useState<[number, number]>([346.6220, -5.0414]);
   const [fov, setFov] = useState(0.7);
   const [finderError, setFinderError] = useState("");
   const [solarPlanets, setSolarPlanets] = useState<SolarPlanet[]>([]);
@@ -392,7 +392,7 @@ export function AladinFinder() {
 
       const aladin = aladinApi.aladin(containerRef.current, {
         survey: "P/DSS2/color",
-        target: "M51",
+        target: "TRAPPIST-1",
         fov: 0.7,
         cooFrame: "equatorial",
         showCooGridControl: true,
@@ -439,6 +439,12 @@ export function AladinFinder() {
       window.clearInterval(interval);
     };
   }, [status, refreshSolarPlanets]);
+
+  useEffect(() => {
+    if (status !== "ready") return;
+    const initialLookup = window.setTimeout(() => { void findExoplanetsInField(); }, 1200);
+    return () => window.clearTimeout(initialLookup);
+  }, [status, findExoplanetsInField]);
 
   function searchTarget(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
