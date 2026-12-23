@@ -53,22 +53,39 @@ export async function GET(request: NextRequest) {
   const ra = finiteParameter(params.get("ra"), Number.NaN);
   const dec = finiteParameter(params.get("dec"), Number.NaN);
   const radius = finiteParameter(params.get("radius"), Number.NaN);
+  const searchTerm = (params.get("q") || "")
+    .trim()
+    .slice(0, 60)
+    .replace(/[^a-zA-Z0-9 +._-]/g, "")
+    .trim();
+  const globalSearch = searchTerm.length >= 2;
 
-  if (!Number.isFinite(ra) || ra < 0 || ra >= 360 ||
+  if (globalSearch && searchTerm.length < 2) {
+    return NextResponse.json({ error: "Enter at least two characters to search the confirmed-planet catalogue." }, { status: 400 });
+  }
+
+  if (!globalSearch && (
+      !Number.isFinite(ra) || ra < 0 || ra >= 360 ||
       !Number.isFinite(dec) || dec < -90 || dec > 90 ||
-      !Number.isFinite(radius) || radius <= 0 || radius > 15) {
+      !Number.isFinite(radius) || radius <= 0 || radius > 15
+  )) {
     return NextResponse.json(
       { error: "Provide a valid sky-centre RA, Dec and search radius (maximum 15 degrees)." },
       { status: 400 }
     );
   }
 
+  const constraints = globalSearch
+    ? `and (upper(pl_name) like '%${searchTerm.toUpperCase()}%' or upper(hostname) like '%${searchTerm.toUpperCase()}%')`
+    : `and contains(point('ICRS',ra,dec),circle('ICRS',${ra},${dec},${radius}))=1`;
   const query = [
-    "select top 250 pl_name,hostname,ra,dec,pl_rade,pl_masse,discoverymethod,disc_year,sy_dist",
+    globalSearch
+      ? "select top 150 pl_name,hostname,ra,dec,pl_rade,pl_masse,discoverymethod,disc_year,sy_dist"
+      : "select top 250 pl_name,hostname,ra,dec,pl_rade,pl_masse,discoverymethod,disc_year,sy_dist",
     "from ps",
     "where default_flag=1",
     "and upper(soltype) like '%CONF%'",
-    `and contains(point('ICRS',ra,dec),circle('ICRS',${ra},${dec},${radius}))=1`,
+    constraints,
     "order by hostname,pl_name",
   ].join(" ");
 
@@ -94,7 +111,7 @@ export async function GET(request: NextRequest) {
     const payload: unknown = await response.json();
     if (typeof payload === "object" && payload !== null && "error" in payload) {
       return NextResponse.json({
-        error: "NASA Exoplanet Archive rejected the spatial query.",
+        error: "NASA Exoplanet Archive rejected the confirmed-planet query.",
         detail: String((payload as { error: unknown }).error),
       }, { status: 502 });
     }
@@ -120,7 +137,7 @@ export async function GET(request: NextRequest) {
       count: planets.length,
       planets,
       fetchedAt: new Date().toISOString(),
-      search: { ra, dec, radiusDegrees: radius },
+      search: globalSearch ? { query: searchTerm } : { ra, dec, radiusDegrees: radius },
       source: {
         name: "NASA Exoplanet Archive · Planetary Systems (PS)",
         url: "https://exoplanetarchive.ipac.caltech.edu/",
