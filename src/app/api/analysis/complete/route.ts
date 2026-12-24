@@ -242,33 +242,46 @@ export async function POST(request: NextRequest) {
       metadata: { result_id: result.id, algorithm_version: ALGORITHM_VERSION },
     }));
 
-    const { error: measurementError } = await admin
-      .from("scientific_measurements")
-      .insert(measurements);
+    const [measurementSave, processingSave] = await Promise.all([
+      admin.from("scientific_measurements").insert(measurements),
+      admin.from("processing_runs").insert({
+        observation_id: observation.id,
+        analysis_job_id: job.id,
+        processing_method: "skytrace_connected_bright_region_inspection",
+        software_name: "SKYTRACE Scientific Analysis",
+        software_version: "1.0.0",
+        input_storage_path: observation.image_path,
+        status: "completed",
+        parameters,
+        started_at: measuredAt,
+        completed_at: measuredAt,
+      }),
+    ]);
 
-    if (measurementError) {
-      console.error("SKYTRACE scientific measurement storage:", measurementError);
-      return NextResponse.json({
-        success: true,
-        jobId: job.id,
-        resultId: result.id,
-        candidateCount,
-        measurementsSaved: false,
-        warning: "The analysis result was saved, but the separate scientific-measurement register could not be updated. Confirm migration 003 is applied.",
-      });
+    if (measurementSave.error) {
+      console.error("SKYTRACE scientific measurement storage:", measurementSave.error);
+    }
+    if (processingSave.error) {
+      console.error("SKYTRACE processing-run storage:", processingSave.error);
     }
 
+    const warnings = [
+      measurementSave.error ? "The analysis result was saved, but the separate scientific-measurement register could not be updated. Confirm migration 003 is applied." : null,
+      processingSave.error ? "The analysis result was saved, but the processing-provenance record could not be created. Confirm migration 003 is applied." : null,
+    ].filter((value): value is string => Boolean(value));
     return NextResponse.json({
       success: true,
       jobId: job.id,
       resultId: result.id,
       candidateCount,
-      measurementsSaved: true,
+      measurementsSaved: !measurementSave.error,
+      processingRunSaved: !processingSave.error,
+      warning: warnings.length ? warnings.join(" ") : null,
       savedAt: measuredAt,
     });
   } catch (cause) {
-    return NextResponse.json({
-      error: cause instanceof Error ? cause.message : "Invalid scientific analysis result.",
-    }, { status: 400 });
+    const message = cause instanceof Error ? cause.message : "Invalid scientific analysis result.";
+    const status = message.includes("SUPABASE_SERVICE_ROLE_KEY") ? 503 : 400;
+    return NextResponse.json({ error: message }, { status });
   }
 }
