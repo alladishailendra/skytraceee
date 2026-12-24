@@ -305,7 +305,7 @@ export function ResearchAssistant() {
             <h2>Your next question starts here.</h2>
             <p>Ask in your own words. Add source material when you want the response to work from specific evidence.</p>
           </div>
-          <button type="button" className="st-assistant-new" onClick={startNewConversation}>
+          <button type="button" className="st-assistant-new" onClick={startNewConversation} disabled={sending}>
             <Plus size={14} /> New conversation
           </button>
         </div>
