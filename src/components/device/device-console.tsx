@@ -6,6 +6,7 @@ import {
   Activity, AlertTriangle, ArrowUpRight, Cable, CheckCircle2,
   CircleDot, Cpu, Gauge, Radio, RefreshCw, Thermometer,
   Unplug, Waves, Zap, Power, ShieldCheck, SlidersHorizontal,
+  Camera, Crosshair, Telescope,
 } from "lucide-react";
 
 type Device = {
