@@ -117,6 +117,7 @@ export function NasaDatasetDiscovery({ datasets }: { datasets: DatasetOption[] }
         imported_at: new Date().toISOString(),
       }));
 
+      let saveMessage = `${importedRecords.length} NASA source record(s) saved to your dataset metadata.`;
       if (targetDataset === "new") {
         const { error: insertError } = await supabase.from("datasets").insert({
           owner_id: user.id,
@@ -167,12 +168,14 @@ export function NasaDatasetDiscovery({ datasets }: { datasets: DatasetOption[] }
           .eq("owner_id", user.id);
         if (updateError) throw updateError;
         if (!additions.length) {
-          setNotice("Those NASA records are already referenced in this dataset.");
+          saveMessage = "Those NASA records are already referenced in this dataset.";
+        } else {
+          saveMessage = `${additions.length} new NASA source record(s) added to the dataset.`;
         }
       }
 
       setSelected([]);
-      if (!notice) setNotice(`${importedRecords.length} NASA source record(s) saved to your dataset metadata.`);
+      setNotice(saveMessage);
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The selected records could not be saved.");
