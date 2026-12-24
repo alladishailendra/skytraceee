@@ -254,7 +254,7 @@ export function NasaDatasetDiscovery({ datasets }: { datasets: DatasetOption[] }
             <span className="text-[10px] text-slate-500">{selected.length} RECORDS SELECTED</span>
             <div className="flex items-center gap-2">
               <button type="button" onClick={() => void search(Math.max(1, page - 1))} disabled={loading || page <= 1} className="inline-flex items-center gap-1 border border-white/10 px-3 py-2 text-[9px] text-slate-300 disabled:opacity-30"><ChevronLeft size={13}/> PREVIOUS</button>
-              <button type="button" onClick={() => void search(Math.min(totalPages, page + 1))} disabled={loading || page >= totalPages} className="inline-flex items-center gap-1 border border-white/10 px-3 py-2 text-[9px] text-slate-300 disabled:opacity-30">NEXT <ChevronRight size={13}/></button>
+              <button type="button" onClick={() => void search(Math.min(totalPages, page + 1), true)} disabled={loading || page >= totalPages} className="inline-flex items-center gap-1 border border-white/10 px-3 py-2 text-[9px] text-slate-300 disabled:opacity-30">NEXT <ChevronRight size={13}/></button>
             </div>
           </div>
         </>
