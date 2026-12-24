@@ -46,7 +46,6 @@ export async function GET(request: NextRequest) {
         Accept: "application/json",
         "User-Agent": "SKYTRACE-PlanetaryExplorer/1.0 (https://github.com/alladishailendra/skytraceee)",
       },
-      cache: "force-cache",
       next: { revalidate: 86400 },
       signal: AbortSignal.timeout(12000),
     });
