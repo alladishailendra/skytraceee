@@ -14,7 +14,7 @@ export default async function DevicePage() {
 
   const devicesResult = await supabase
     .from("devices")
-    .select("id,name,device_type,hardware_id,firmware_version,status,last_seen_at,connection_type")
+    .select("id,name,device_type,hardware_id,firmware_version,status,last_seen_at,connection_type,observatory_id")
     .order("updated_at", { ascending: false })
     .limit(50);
 
