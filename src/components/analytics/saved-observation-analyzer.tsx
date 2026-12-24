@@ -98,7 +98,7 @@ async function readImagePixels(blob: Blob, fileName: string) {
     const scale = Math.min(1, MAX_DIMENSION / Math.max(frame.width, frame.height));
     const width = Math.max(1, Math.round(frame.width * scale));
     const height = Math.max(1, Math.round(frame.height * scale));
-    const pixels = new Float32Array(width * height);
+    const pixels = new Float64Array(width * height);
 
     for (let y = 0; y < height; y += 1) {
       const sourceY = Math.min(frame.height - 1, Math.floor(y / scale));
@@ -144,7 +144,7 @@ async function readImagePixels(blob: Blob, fileName: string) {
 
     context.drawImage(bitmap, 0, 0, width, height);
     const rgba = context.getImageData(0, 0, width, height).data;
-    const pixels = new Float32Array(width * height);
+    const pixels = new Float64Array(width * height);
     let clippedCount = 0;
 
     for (let pixel = 0, offset = 0; pixel < pixels.length; pixel += 1, offset += 4) {
