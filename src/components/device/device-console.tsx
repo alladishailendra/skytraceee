@@ -386,7 +386,9 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
       stopRequestedRef.current = false;
       setPortOpen(true);
       setHandshake(false);
-      setNotice("USB serial port opened. Waiting for a SKYTRACE controller message…");
+      setCapabilities([]);
+      setCommandResult("");
+      setNotice("USB serial port opened. Waiting for the controller hello message and supported capabilities…");
 
       const task = readSerialPort(port, selectedDevice);
       readTaskRef.current = task;
@@ -465,7 +467,7 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
 
     let writer: WritableStreamDefaultWriter<Uint8Array> | null = null;
     try {
-      const acknowledgement = new Promise<CommandResult>((resolve, reject) => {
+      const acknowledgement = command === "identify" ? null : new Promise<CommandResult>((resolve, reject) => {
         const timeout = window.setTimeout(() => {
           pendingCommandsRef.current.delete(requestId);
           reject(new Error("No acknowledgement received for " + label + " within 8 seconds. The controller may not implement this command."));
@@ -489,6 +491,7 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
         return;
       }
 
+      if (!acknowledgement) throw new Error("Command acknowledgement was not initialised.");
       const result = await acknowledgement;
       setNotice(result.message || label + " acknowledged by the controller.");
     } catch (cause) {
@@ -571,6 +574,37 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
       operator_confirmed: true,
     }, "Telescope slew");
   }
+
+  useEffect(() => {
+    let active = true;
+
+    async function refreshFromDatabase() {
+      try {
+        const response = await fetch("/api/device/telemetry?limit=300", { cache: "no-store" });
+        const payload = await response.json() as {
+          devices?: Device[];
+          readings?: SensorReading[];
+          error?: string;
+        };
+        if (!response.ok) throw new Error(payload.error || "Device status refresh failed.");
+        if (!active) return;
+        if (Array.isArray(payload.devices)) setDeviceRecords(payload.devices);
+        if (Array.isArray(payload.readings)) setReadings(payload.readings);
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "Could not refresh device records.");
+      }
+    }
+
+    const initialRefresh = window.setTimeout(() => { void refreshFromDatabase(); }, 0);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refreshFromDatabase();
+    }, 10000);
+    return () => {
+      active = false;
+      window.clearTimeout(initialRefresh);
+      window.clearInterval(interval);
+    };
+  }, []);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
