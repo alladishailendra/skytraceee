@@ -187,6 +187,16 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
     .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime())
     .slice(-40);
   const latest = selectedReadings[selectedReadings.length - 1] ?? null;
+  const lastSeenAgeMs = selectedDevice?.last_seen_at
+    ? Date.now() - new Date(selectedDevice.last_seen_at).getTime()
+    : Number.POSITIVE_INFINITY;
+  const cloudHeartbeatFresh = lastSeenAgeMs >= 0 && lastSeenAgeMs <= 30000;
+  const databaseConnectionLabel = selectedDevice?.status === "online" && cloudHeartbeatFresh
+    ? "ONLINE · RECENT HEARTBEAT"
+    : selectedDevice?.status === "online"
+      ? "STALE · HEARTBEAT DELAYED"
+      : (selectedDevice?.status || "offline").toUpperCase();
+  const canCommand = portOpen && handshake;
 
   async function postDeviceMessage(device: Device, message: Record<string, unknown>) {
     const response = await fetch("/api/device/telemetry", {
@@ -720,10 +730,174 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
             {error && <p className="st-device-error" role="alert"><AlertTriangle size={14} /> {error}</p>}
           </section>
 
+          <section className="st-device-controls">
+            <div className="st-device-section-heading">
+              <div>
+                <span>02 / HARDWARE COMMANDS</span>
+                <h2>Control the <em>instrument.</em></h2>
+                <p>Controls appear only when the connected firmware advertises that function. Every action waits for a matching device acknowledgement before SKYTRACE reports success.</p>
+              </div>
+              <SlidersHorizontal size={23} />
+            </div>
+
+            <div className="st-device-control-status">
+              <div>
+                <span className={"st-device-status-dot" + (cloudHeartbeatFresh ? " is-connected" : "")} />
+                <span>CLOUD HEARTBEAT</span>
+                <strong>{databaseConnectionLabel}</strong>
+              </div>
+              <div>
+                <span>LAST SERVER REPORT</span>
+                <strong>{formatTime(selectedDevice?.last_seen_at)}</strong>
+              </div>
+              <div>
+                <span>FIRMWARE</span>
+                <strong>{selectedDevice?.firmware_version || "Not reported"}</strong>
+              </div>
+            </div>
+
+            {selectedDevice?.observatory_id && (selectedDevice.device_type === "telescope" || selectedDevice.device_type === "mount" || selectedDevice.device_type === "camera") && (
+              <Link className="st-device-observatory-link" href={"/research/observatory/" + selectedDevice.observatory_id}>
+                <Telescope size={16} />
+                <span><strong>OPEN REMOTE TELESCOPE CONTROL ROOM</strong><small>ASCOM Alpaca mount pointing, camera exposure and observatory status.</small></span>
+                <ArrowUpRight size={15} />
+              </Link>
+            )}
+
+            {!portOpen || !handshake ? (
+              <div className="st-device-controls-empty">
+                <ShieldCheck size={19} />
+                <div>
+                  <strong>{portOpen ? "WAITING FOR DEVICE CAPABILITIES" : "CONNECT A CONTROLLER TO ENABLE COMMANDS"}</strong>
+                  <p>{portOpen
+                    ? "The controller must send a hello packet with a capabilities array. SKYTRACE will not guess which outputs, servos, camera or mount functions are safe to operate."
+                    : "Open the USB serial connection above. Once the controller identifies itself, supported actions will appear here."}</p>
+                </div>
+              </div>
+            ) : capabilities.length === 0 ? (
+              <div className="st-device-controls-empty">
+                <ShieldCheck size={19} />
+                <div>
+                  <strong>NO ACTUATOR FUNCTIONS ADVERTISED</strong>
+                  <p>This firmware currently reports telemetry only. Add supported command names to its hello packet before controls can be enabled.</p>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="st-device-capability-list">
+                  <span>CONTROLLER-REPORTED CAPABILITIES</span>
+                  {capabilities.map((capability) => <code key={capability}>{capability}</code>)}
+                </div>
+
+                <div className="st-device-control-grid">
+                  {capabilities.includes("status.read") && (
+                    <article className="st-device-control-card">
+                      <div><span>DEVICE STATUS</span><strong>Request current state</strong></div>
+                      <p>Ask the controller to return its current outputs, mode and fault state.</p>
+                      <button type="button" disabled={!canCommand || Boolean(commandBusy)} onClick={() => void sendHardwareCommand("status.read", {}, "Read device status")}>
+                        {commandBusy === "status.read" ? <RefreshCw className="st-device-spin" size={14} /> : <Activity size={14} />} READ DEVICE STATUS
+                      </button>
+                    </article>
+                  )}
+
+                  {capabilities.includes("gpio.write") && (
+                    <article className="st-device-control-card">
+                      <div><span>GPIO OUTPUT</span><strong>Digital pin control</strong></div>
+                      <label><span>PIN NUMBER</span><input type="number" min="0" max="255" step="1" value={gpioPin} onChange={(event) => setGpioPin(event.target.value)} /></label>
+                      <p>Writes a digital HIGH or LOW to the selected output pin.</p>
+                      <div className="st-device-control-actions">
+                        <button type="button" disabled={!canCommand || Boolean(commandBusy)} onClick={() => void setGpio(true)}><Power size={13} /> SET HIGH</button>
+                        <button type="button" className="is-secondary" disabled={!canCommand || Boolean(commandBusy)} onClick={() => void setGpio(false)}>SET LOW</button>
+                      </div>
+                    </article>
+                  )}
+
+                  {capabilities.includes("relay.write") && (
+                    <article className="st-device-control-card">
+                      <div><span>RELAY OUTPUT</span><strong>Switch a supported relay</strong></div>
+                      <label><span>RELAY CHANNEL</span><input type="number" min="0" max="31" step="1" value={relayChannel} onChange={(event) => setRelayChannel(event.target.value)} /></label>
+                      <p>Only use channels wired to suitable, correctly rated relay hardware.</p>
+                      <div className="st-device-control-actions">
+                        <button type="button" disabled={!canCommand || Boolean(commandBusy)} onClick={() => void setRelay(true)}><Power size={13} /> RELAY ON</button>
+                        <button type="button" className="is-secondary" disabled={!canCommand || Boolean(commandBusy)} onClick={() => void setRelay(false)}>RELAY OFF</button>
+                      </div>
+                    </article>
+                  )}
+
+                  {capabilities.includes("servo.set_angle") && (
+                    <article className="st-device-control-card">
+                      <div><span>SERVO POSITION</span><strong>Set angle</strong></div>
+                      <div className="st-device-control-fields">
+                        <label><span>CHANNEL</span><input type="number" min="0" max="31" value={servoChannel} onChange={(event) => setServoChannel(event.target.value)} /></label>
+                        <label><span>ANGLE (DEGREES)</span><input type="number" min="0" max="180" value={servoAngle} onChange={(event) => setServoAngle(event.target.value)} /></label>
+                      </div>
+                      <p>Angle is limited to 0–180°. Mechanical end-stops and safe travel limits remain the firmware’s responsibility.</p>
+                      <button type="button" disabled={!canCommand || Boolean(commandBusy)} onClick={() => void applyServoAngle()}>
+                        {commandBusy === "servo.set_angle" ? <RefreshCw className="st-device-spin" size={14} /> : <SlidersHorizontal size={14} />} APPLY SERVO POSITION
+                      </button>
+                    </article>
+                  )}
+
+                  {capabilities.includes("camera.capture") && (
+                    <article className="st-device-control-card">
+                      <div><span>CAMERA</span><strong>Capture an exposure</strong></div>
+                      <label><span>EXPOSURE (SECONDS)</span><input type="number" min="0.05" max="120" step="0.05" value={exposureSeconds} onChange={(event) => setExposureSeconds(event.target.value)} /></label>
+                      <p>The controller should return a capture acknowledgement and publish image data through its configured transport.</p>
+                      <button type="button" disabled={!canCommand || Boolean(commandBusy)} onClick={() => void captureCameraFrame()}>
+                        {commandBusy === "camera.capture" ? <RefreshCw className="st-device-spin" size={14} /> : <Camera size={14} />} CAPTURE FRAME
+                      </button>
+                    </article>
+                  )}
+
+                  {capabilities.includes("camera.set_exposure") && (
+                    <article className="st-device-control-card">
+                      <div><span>CAMERA SETTINGS</span><strong>Set exposure duration</strong></div>
+                      <label><span>EXPOSURE (SECONDS)</span><input type="number" min="0.05" max="120" step="0.05" value={exposureSeconds} onChange={(event) => setExposureSeconds(event.target.value)} /></label>
+                      <button type="button" disabled={!canCommand || Boolean(commandBusy)} onClick={() => void sendHardwareCommand("camera.set_exposure", { exposure_seconds: Number(exposureSeconds) }, "Set camera exposure")}>
+                        <SlidersHorizontal size={14} /> APPLY EXPOSURE
+                      </button>
+                    </article>
+                  )}
+
+                  {capabilities.includes("mount.slew_equatorial") && (
+                    <article className="st-device-control-card is-wide">
+                      <div><span>TELESCOPE MOUNT</span><strong>Slew to equatorial coordinates</strong></div>
+                      <div className="st-device-control-fields">
+                        <label><span>RIGHT ASCENSION (HOURS)</span><input type="number" min="0" max="23.999" step="0.001" value={slewRa} onChange={(event) => setSlewRa(event.target.value)} /></label>
+                        <label><span>DECLINATION (DEGREES)</span><input type="number" min="-90" max="90" step="0.001" value={slewDec} onChange={(event) => setSlewDec(event.target.value)} /></label>
+                      </div>
+                      <label className="st-device-safety-confirm"><input type="checkbox" checked={movementConfirmed} onChange={(event) => setMovementConfirmed(event.target.checked)} /><span>I have verified the telescope’s movement path is clear and the mount is safe to move.</span></label>
+                      <button type="button" disabled={!canCommand || !movementConfirmed || Boolean(commandBusy)} onClick={() => void slewMount()}>
+                        {commandBusy === "mount.slew_equatorial" ? <RefreshCw className="st-device-spin" size={14} /> : <Crosshair size={14} />} SLEW TO TARGET
+                      </button>
+                    </article>
+                  )}
+
+                  {(capabilities.includes("mount.abort") || capabilities.includes("mount.park") || capabilities.includes("mount.set_tracking")) && (
+                    <article className="st-device-control-card">
+                      <div><span>MOUNT OPERATIONS</span><strong>Movement and tracking</strong></div>
+                      <p>Commands are available only if explicitly reported by the connected mount controller.</p>
+                      <div className="st-device-control-actions is-column">
+                        {capabilities.includes("mount.abort") && <button type="button" disabled={!canCommand || Boolean(commandBusy)} onClick={() => void sendHardwareCommand("mount.abort", {}, "Abort mount motion")}><Unplug size={13} /> ABORT MOTION</button>}
+                        {capabilities.includes("mount.park") && <button type="button" className="is-secondary" disabled={!canCommand || Boolean(commandBusy)} onClick={() => { if (window.confirm("Park the connected mount now? Verify the instrument and surrounding equipment are clear.")) void sendHardwareCommand("mount.park", {}, "Park telescope"); }}><Telescope size={13} /> PARK MOUNT</button>}
+                        {capabilities.includes("mount.set_tracking") && <button type="button" className="is-secondary" disabled={!canCommand || Boolean(commandBusy)} onClick={() => void sendHardwareCommand("mount.set_tracking", { enabled: trackingEnabled }, trackingEnabled ? "Enable tracking" : "Disable tracking")}>{trackingEnabled ? "ENABLE TRACKING" : "DISABLE TRACKING"}</button>}
+                      </div>
+                      {capabilities.includes("mount.set_tracking") && <label className="st-device-tracking-toggle"><input type="checkbox" checked={trackingEnabled} onChange={(event) => setTrackingEnabled(event.target.checked)} /><span>Tracking enabled</span></label>}
+                    </article>
+                  )}
+                </div>
+              </>
+            )}
+
+            {commandBusy && <p className="st-device-notice"><RefreshCw className="st-device-spin" size={13} /> Waiting for controller acknowledgement: {commandBusy}</p>}
+            {commandResult && <p className="st-device-command-result" role="status"><CheckCircle2 size={14} /> {commandResult}</p>}
+            <p className="st-device-control-footnote">The firmware must implement the documented command and send a matching command_result packet. A browser click alone is never treated as proof that a relay switched, a motor moved or a camera captured an image.</p>
+          </section>
+
           <section className="st-device-telemetry">
             <div className="st-device-section-heading">
               <div>
-                <span>02 / LIVE INSTRUMENT DATA</span>
+                <span>03 / LIVE INSTRUMENT DATA</span>
                 <h2>Incoming <em>measurements.</em></h2>
                 <p>Values below come from the selected device&apos;s actual serial packets or previously stored records.</p>
               </div>
@@ -755,7 +929,7 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
           <section className="st-device-protocol">
             <div className="st-device-section-heading">
               <div>
-                <span>03 / CONTROLLER PROTOCOL</span>
+                <span>04 / CONTROLLER PROTOCOL</span>
                 <h2>Speak <em>JSON lines.</em></h2>
                 <p>Send one JSON object followed by a newline. The firmware can identify itself, send heartbeats and publish telemetry.</p>
               </div>
@@ -784,7 +958,7 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
           <section className="st-device-receive-log">
             <div className="st-device-section-heading">
               <div>
-                <span>04 / SESSION DIAGNOSTICS</span>
+                <span>05 / SESSION DIAGNOSTICS</span>
                 <h2>Connection <em>record.</em></h2>
               </div>
               <span className="st-device-packet-count">{packetCount} PACKETS SEEN · {savedCount} STORED</span>
@@ -802,7 +976,7 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
       )}
 
       <p className="st-device-disclaimer">
-        This page currently implements direct USB serial connectivity. It does not claim remote internet control, telescope mount movement, camera exposure control or actuator support. Those capabilities require a defined device protocol and authenticated command channel.
+        USB serial commands are executed locally by the connected controller and are available only when its firmware advertises and acknowledges the capability. Telescope devices assigned to an observatory can use the separate ASCOM Alpaca control room for remote mount and camera operation. Never use a GPIO pin to drive a motor or high-current load without the correct driver, isolation and hardware protection.
       </p>
     </main>
   );
