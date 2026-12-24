@@ -453,7 +453,7 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
   async function sendHardwareCommand(
     command: CommandCapability | "identify",
     params: Record<string, unknown> = {},
-    label = command
+    label: string = command
   ) {
     const port = portRef.current;
     if (!port?.writable || !portOpen) {
