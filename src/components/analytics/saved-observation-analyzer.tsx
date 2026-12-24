@@ -432,6 +432,7 @@ export function SavedObservationAnalyzer({
         resultId?: string;
         candidateCount?: number;
         measurementsSaved?: boolean;
+        processingRunSaved?: boolean;
         warning?: string;
       };
       if (!response.ok || !payload.success || !payload.resultId) {
@@ -440,9 +441,9 @@ export function SavedObservationAnalyzer({
 
       setSavedResultId(payload.resultId);
       setNotice(payload.warning || (
-        payload.measurementsSaved
-          ? "Analysis and calculated measurements saved to this observation's scientific record."
-          : "Analysis result saved. The separate measurement register was not updated."
+        payload.measurementsSaved && payload.processingRunSaved
+          ? "Analysis result, calculated measurements and processing provenance saved to this observation's scientific record."
+          : "Analysis result saved. One or more supporting scientific records could not be written."
       ));
       router.refresh();
     } catch (cause) {
