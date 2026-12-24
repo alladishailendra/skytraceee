@@ -6,6 +6,7 @@ import {
   DatasetCreation,
   DatasetObservationManager,
 } from "@/components/research/research-creation-forms";
+import { NasaDatasetDiscovery } from "@/components/research/nasa-dataset-discovery";
 
 export default async function DatasetsPage() {
   await connection();
@@ -92,6 +93,8 @@ export default async function DatasetsPage() {
 
       <DatasetCreation />
 
+      <NasaDatasetDiscovery datasets={ownedDatasets.map((dataset) => ({ id: dataset.id, name: dataset.name }))} />
+
       <section className="st-research-register">
         <div className="st-research-register__heading">
           <div>
@@ -114,7 +117,9 @@ export default async function DatasetsPage() {
           <div className="st-dataset-list">
             {datasets.map((dataset, index) => {
               const ownsDataset = dataset.owner_id === user?.id;
-              const attachedCount = ownsDataset ? (linkCounts.get(dataset.id) ?? 0) : null;\n              const metadata = dataset.metadata && typeof dataset.metadata === "object" ? dataset.metadata as Record<string, unknown> : {};\n              const sourceRecordCount = Array.isArray(metadata.external_records) ? metadata.external_records.length : 0;
+              const attachedCount = ownsDataset ? (linkCounts.get(dataset.id) ?? 0) : null;
+              const metadata = dataset.metadata && typeof dataset.metadata === "object" ? dataset.metadata as Record<string, unknown> : {};
+              const sourceRecordCount = Array.isArray(metadata.external_records) ? metadata.external_records.length : 0;
               return (
                 <article className="st-dataset-row" key={dataset.id}>
                   <span className="st-dataset-row__index">{String(index + 1).padStart(2, "0")}</span>
