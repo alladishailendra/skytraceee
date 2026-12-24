@@ -6,6 +6,7 @@ import {
   Aperture,
   Eye,
   EyeOff,
+  Fingerprint,
   Loader2,
   LockKeyhole,
   Mail,
@@ -29,9 +30,60 @@ export default function AuthForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [signInMethod, setSignInMethod] = useState<"password" | "passkey">("password");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  async function handlePasskeySignIn() {
+    setError("");
+    setMessage("");
+
+    if (!window.isSecureContext || !("PublicKeyCredential" in window)) {
+      setError(
+        "Passkeys require a supported browser and a secure connection. Use HTTPS or localhost, or choose password sign-in."
+      );
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const supabase = createClient();
+      const { data, error: passkeyError } = await supabase.auth.signInWithPasskey();
+
+      if (passkeyError) {
+        const code = "code" in passkeyError ? String(passkeyError.code) : "";
+        if (code === "passkey_disabled") {
+          throw new Error(
+            "Passkey sign-in is not enabled for this SKYTRACE Supabase project yet. Enable it under Authentication → Passkeys in the Supabase Dashboard."
+          );
+        }
+        if (code === "webauthn_credential_not_found") {
+          throw new Error(
+            "No SKYTRACE passkey is registered on this device yet. Sign in with your password once, then register this device under Settings → Security."
+          );
+        }
+        throw passkeyError;
+      }
+
+      if (!data.session) {
+        throw new Error("The passkey was verified, but no sign-in session was returned.");
+      }
+
+      sessionStorage.setItem(SKYTRACE_TAB_SESSION, "true");
+      router.replace(nextPath);
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Passkey sign-in could not be completed. Try password sign-in."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -168,6 +220,7 @@ export default function AuthForm() {
               type="button"
               onClick={() => {
                 setMode("login");
+                setSignInMethod("password");
                 setError("");
                 setMessage("");
               }}
@@ -184,6 +237,7 @@ export default function AuthForm() {
               type="button"
               onClick={() => {
                 setMode("signup");
+                setSignInMethod("password");
                 setError("");
                 setMessage("");
               }}
@@ -196,6 +250,53 @@ export default function AuthForm() {
               Create account
             </button>
           </div>
+
+          {mode === "login" && (
+            <div className="mb-6">
+              <p className="mb-2 text-xs font-medium text-slate-300">
+                Choose how you want to sign in
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignInMethod("password");
+                    setError("");
+                    setMessage("");
+                  }}
+                  aria-pressed={signInMethod === "password"}
+                  className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-3 text-xs font-medium transition ${
+                    signInMethod === "password"
+                      ? "border-[#4b91a5] bg-[#183444] text-[#a8deea]"
+                      : "border-[var(--border)] bg-black/20 text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <LockKeyhole size={15} /> Password
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignInMethod("passkey");
+                    setError("");
+                    setMessage("");
+                  }}
+                  aria-pressed={signInMethod === "passkey"}
+                  className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-3 text-xs font-medium transition ${
+                    signInMethod === "passkey"
+                      ? "border-[#4b91a5] bg-[#183444] text-[#a8deea]"
+                      : "border-[var(--border)] bg-black/20 text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <Fingerprint size={16} /> Fingerprint / Passkey
+                </button>
+              </div>
+              {signInMethod === "passkey" && (
+                <p className="mt-2 text-[11px] leading-5 text-slate-500">
+                  Use Touch ID, Windows Hello, your device PIN, or a saved passkey. You must register a passkey in Security settings first.
+                </p>
+              )}
+            </div>
+          )}
 
           <form
             onSubmit={handleSubmit}
@@ -226,83 +327,91 @@ export default function AuthForm() {
               </div>
             )}
 
-            {/* Email */}
-            <div>
-              <label
-                htmlFor="email"
-                className="mb-2 block text-xs font-medium text-slate-300"
-              >
-                Email address
-              </label>
-
-              <div className="relative">
-                <Mail
-                  size={16}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
-                />
-
-                <input
-                  id="email"
-                  name="username"
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                  autoComplete="username"
-                  required
-                  className="w-full rounded-lg border border-[var(--border)] bg-black/20 py-3 pl-11 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#4b91a5]"
-                />
-              </div>
-            </div>
-
-            {/* Password */}
-            <div>
-              <label
-                htmlFor="password"
-                className="mb-2 block text-xs font-medium text-slate-300"
-              >
-                Password
-              </label>
-
-              <div className="relative">
-                <LockKeyhole
-                  size={16}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
-                />
-
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="At least 8 characters"
-                  autoComplete={
-                    mode === "login"
-                      ? "current-password"
-                      : "new-password"
-                  }
-                  minLength={8}
-                  required
-                  className="w-full rounded-lg border border-[var(--border)] bg-black/20 py-3 pl-11 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#4b91a5]"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={
-                    showPassword ? "Hide password" : "Show password"
-                  }
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+            {(mode === "signup" || signInMethod === "password") && (
+              <>
+              {/* Email */}
+              <div>
+                <label
+                  htmlFor="email"
+                  className="mb-2 block text-xs font-medium text-slate-300"
                 >
-                  {showPassword ? (
-                    <EyeOff size={16} />
-                  ) : (
-                    <Eye size={16} />
-                  )}
-                </button>
+                  Email address
+                </label>
+  
+                <div className="relative">
+                  <Mail
+                    size={16}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                  />
+  
+                  <input
+                    id="email"
+                    name="username"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="username"
+                    required
+                    className="w-full rounded-lg border border-[var(--border)] bg-black/20 py-3 pl-11 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#4b91a5]"
+                  />
+                </div>
               </div>
-            </div>
+              </>
+            )}
+
+            {(mode === "signup" || signInMethod === "password") && (
+              <>
+                {/* Password */}
+              <div>
+                <label
+                  htmlFor="password"
+                  className="mb-2 block text-xs font-medium text-slate-300"
+                >
+                  Password
+                </label>
+  
+                <div className="relative">
+                  <LockKeyhole
+                    size={16}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                  />
+  
+                  <input
+                    id="password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="At least 8 characters"
+                    autoComplete={
+                      mode === "login"
+                        ? "current-password"
+                        : "new-password"
+                    }
+                    minLength={8}
+                    required
+                    className="w-full rounded-lg border border-[var(--border)] bg-black/20 py-3 pl-11 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#4b91a5]"
+                  />
+  
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+                  >
+                    {showPassword ? (
+                      <EyeOff size={16} />
+                    ) : (
+                      <Eye size={16} />
+                    )}
+                  </button>
+                </div>
+              </div>
+              </>
+            )}
 
             {/* Error message */}
             {error && (
@@ -319,8 +428,19 @@ export default function AuthForm() {
             )}
 
             {/* Submit */}
-            <button
-              type="submit"
+            {mode === "login" && signInMethod === "passkey" ? (
+              <button
+                type="button"
+                onClick={handlePasskeySignIn}
+                disabled={loading}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1c5368] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#246b82] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? <Loader2 size={17} className="animate-spin" /> : <Fingerprint size={18} />}
+                {loading ? "Waiting for your device..." : "Continue with fingerprint / passkey"}
+              </button>
+            ) : (
+              <button
+                type="submit"
               disabled={loading}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1c5368] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#246b82] disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -333,7 +453,8 @@ export default function AuthForm() {
                 : mode === "login"
                   ? "Sign in to SKYTRACE"
                   : "Create SKYTRACE account"}
-            </button>
+              </button>
+            )}
 
             {/* Forgot password */}
             {mode === "login" && (
