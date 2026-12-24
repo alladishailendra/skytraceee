@@ -9,6 +9,7 @@ import {
   Fingerprint, AlertCircle
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import PasskeyManager from "@/components/auth/passkey-manager";
 import { SKYTRACE_TAB_SESSION } from "@/components/auth/tab-session-gate";
 
 type Section =
@@ -424,6 +425,8 @@ export default function SettingsPage() {
             <>
               <SectionHeading eyebrow="ACCOUNT / SECURITY" title="Password and access"
                 description="Maintain the security of your SKYTRACE account." />
+              <PasskeyManager />
+
               <div className="mb-6 flex gap-3 rounded-sm border border-[#31576a]/50 bg-[#10202c] p-4">
                 <Fingerprint size={19} className="shrink-0 text-[#8bd8e8]" />
                 <div>
