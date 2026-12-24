@@ -88,7 +88,7 @@ export function ResearchAssistant() {
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "end" });
+    bottomRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
   }, [messages, sending, reduceMotion]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
