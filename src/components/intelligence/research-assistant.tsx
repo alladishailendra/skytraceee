@@ -97,12 +97,21 @@ export function ResearchAssistant() {
     if (!question || sending) return;
 
     const userMessage: Message = {
-      id: Date.now(),
+      id: Date.now() * 2,
       role: "user",
       content: question,
     };
+    const assistantId = userMessage.id + 1;
+    const conversation = [...messages, userMessage].slice(-12).map((message) => ({
+      role: message.role,
+      content: message.content,
+    }));
 
-    setMessages((current) => [...current, userMessage]);
+    setMessages((current) => [
+      ...current,
+      userMessage,
+      { id: assistantId, role: "assistant", content: "" },
+    ]);
     setInput("");
     setError("");
     setSending(true);
@@ -110,24 +119,65 @@ export function ResearchAssistant() {
     try {
       const response = await fetch("/api/assistant", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
         body: JSON.stringify({
           message: question,
+          history: conversation,
           context: context.trim(),
         }),
       });
-      const payload = await response.json();
+
       if (!response.ok) {
+        const payload = await response.json().catch(() => ({})) as { error?: string };
         throw new Error(payload.error || "The research assistant could not respond.");
       }
-      if (typeof payload.answer !== "string" || !payload.answer.trim()) {
-        throw new Error("The AI provider returned an empty response.");
+      if (!response.body) {
+        throw new Error("The response stream was unavailable. Please retry.");
       }
-      setMessages((current) => [
-        ...current,
-        { id: Date.now() + 1, role: "assistant", content: payload.answer },
-      ]);
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let streamError = "";
+      let receivedDone = false;
+
+      const handleLine = (line: string) => {
+        if (!line.trim()) return;
+        const event = JSON.parse(line) as {
+          type?: string;
+          text?: string;
+          error?: string;
+        };
+
+        if (event.type === "delta" && typeof event.text === "string") {
+          setMessages((current) => current.map((message) =>
+            message.id === assistantId
+              ? { ...message, content: message.content + event.text }
+              : message
+          ));
+        } else if (event.type === "error") {
+          streamError = event.error || "The AI response stream failed.";
+        } else if (event.type === "done") {
+          receivedDone = true;
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        buffer += decoder.decode(value, { stream: !done });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+        for (const line of lines) handleLine(line);
+        if (done) break;
+      }
+      if (buffer.trim()) handleLine(buffer);
+
+      if (streamError) throw new Error(streamError);
+      if (!receivedDone) throw new Error("The connection ended before SKYTRACE AI completed its answer. Please retry.");
     } catch (cause) {
+      setMessages((current) => current.filter((message) =>
+        message.id !== assistantId || message.content.trim().length > 0
+      ));
       setError(cause instanceof Error ? cause.message : "An unexpected error occurred.");
     } finally {
       setSending(false);
@@ -432,7 +482,7 @@ export function ResearchAssistant() {
                     {message.role === "assistant" ? <BrainCircuit size={15} /> : <span>YOU</span>}
                     <strong>{message.role === "assistant" ? "SKYTRACE INTELLIGENCE" : "YOUR QUESTION"}</strong>
                   </div>
-                  <p>{message.content}</p>
+                  <p className="whitespace-pre-wrap">{message.content}</p>
                 </motion.article>
               ))}
             </AnimatePresence>
