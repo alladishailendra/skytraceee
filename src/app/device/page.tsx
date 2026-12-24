@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { DeviceConsole } from "@/components/device/device-console";
+import { Esp32S3Setup } from "@/components/device/esp32-s3-setup";
 
 export default async function DevicePage() {
   await connection();
@@ -37,10 +38,13 @@ export default async function DevicePage() {
       : null;
 
   return (
-    <DeviceConsole
-      devices={devices}
-      initialReadings={readingsResult.data ?? []}
-      queryError={queryError}
-    />
+    <>
+      <Esp32S3Setup />
+      <DeviceConsole
+        devices={devices}
+        initialReadings={readingsResult.data ?? []}
+        queryError={queryError}
+      />
+    </>
   );
 }
