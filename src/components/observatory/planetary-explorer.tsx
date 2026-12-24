@@ -534,8 +534,9 @@ export function PlanetaryExplorer() {
       }
     }
 
-    void initialiseViewer();
+    const initialLoad = window.setTimeout(() => { void initialiseViewer(); }, 0);
     return () => {
+      window.clearTimeout(initialLoad);
       cancelled = true;
       handler?.destroy();
       if (viewerRef.current && !viewerRef.current.isDestroyed()) {
