@@ -221,6 +221,13 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
 
     if (!isRecord(parsed) || typeof parsed.type !== "string") return;
     const type = parsed.type;
+    const reportedHardwareId = typeof parsed.hardware_id === "string" ? parsed.hardware_id.trim() : "";
+    if (device.hardware_id && reportedHardwareId && reportedHardwareId !== device.hardware_id) {
+      setError("Hardware identity mismatch. Check the selected instrument before accepting this packet.");
+      setHandshake(false);
+      rejectPendingCommands("Hardware identity mismatch.");
+      return;
+    }
 
     setLastLine(line.slice(0, 500));
     setLastPacketAt(new Date().toISOString());
@@ -256,13 +263,6 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
     }
 
     if (type !== "hello" && type !== "heartbeat" && type !== "telemetry") return;
-
-    const reportedHardwareId = typeof parsed.hardware_id === "string" ? parsed.hardware_id.trim() : "";
-    if (device.hardware_id && reportedHardwareId && reportedHardwareId !== device.hardware_id) {
-      setError("Hardware identity mismatch. Check the selected instrument before accepting telemetry.");
-      setHandshake(false);
-      return;
-    }
 
     if (type === "hello" || type === "heartbeat") {
       setHandshake(true);
@@ -938,8 +938,8 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
             </div>
             <div className="st-device-protocol-grid">
               <article>
-                <span>IDENTIFICATION</span>
-                <pre>{"{\"type\":\"hello\",\"hardware_id\":\"STATION-01\",\"firmware_version\":\"1.0.0\"}"}</pre>
+                <span>IDENTIFICATION + CAPABILITIES</span>
+                <pre>{"{\"type\":\"hello\",\"hardware_id\":\"STATION-01\",\"firmware_version\":\"1.0.0\",\"capabilities\":[\"relay.write\",\"servo.set_angle\"]}"}</pre>
               </article>
               <article>
                 <span>HEARTBEAT</span>
@@ -948,6 +948,14 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
               <article>
                 <span>TELEMETRY</span>
                 <pre>{"{\"type\":\"telemetry\",\"temperature_c\":24.6,\"humidity_percent\":58.2,\"pressure_hpa\":1008.4,\"battery_voltage\":4.08}"}</pre>
+              </article>
+              <article>
+                <span>COMMAND FROM SKYTRACE</span>
+                <pre>{"{\"type\":\"command\",\"request_id\":\"uuid\",\"command\":\"relay.write\",\"params\":{\"channel\":1,\"value\":true}}"}</pre>
+              </article>
+              <article>
+                <span>ACKNOWLEDGEMENT FROM DEVICE</span>
+                <pre>{"{\"type\":\"command_result\",\"request_id\":\"same-uuid\",\"success\":true,\"message\":\"Relay 1 switched ON\"}"}</pre>
               </article>
             </div>
             <div className="st-device-protocol-note">
