@@ -5967,3 +5967,250 @@ body { background: #f5f4f0; color: #20262b; }
   background: #c1a177;
   color: #171d20;
 }
+
+
+/* SKYTRACE / Capability-aware device command console */
+.st-device-controls {
+  padding: 36px 0;
+  border-bottom: 1px solid var(--border);
+}
+.st-device-control-status {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+  background: var(--border);
+}
+.st-device-control-status > div {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 13px;
+  background: #0d141d;
+}
+.st-device-control-status > div > span:not(.st-device-status-dot) {
+  color: #7f8d99;
+  font: 7px var(--font-instrument);
+  letter-spacing: .08em;
+}
+.st-device-control-status strong {
+  display: block;
+  width: 100%;
+  overflow-wrap: anywhere;
+  padding-left: 14px;
+  color: #c7d2d8;
+  font: 8px/1.6 var(--font-instrument);
+  font-weight: 500;
+}
+.st-device-control-status .st-device-status-dot + span + strong {
+  color: #9fc6ac;
+}
+.st-device-observatory-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 13px 15px;
+  border: 1px solid rgba(142,184,200,.28);
+  background: rgba(36,68,85,.24);
+  color: #a9cbd8;
+}
+.st-device-observatory-link > svg:first-child { flex: 0 0 auto; }
+.st-device-observatory-link > span { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
+.st-device-observatory-link strong {
+  color: #c8dce4;
+  font: 600 7px var(--font-instrument);
+  letter-spacing: .09em;
+}
+.st-device-observatory-link small {
+  color: #8299a5;
+  font-size: 8px;
+  line-height: 1.6;
+}
+.st-device-controls-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 17px;
+  border: 1px solid var(--border);
+  background: #0c131c;
+  color: #9bb7c2;
+}
+.st-device-controls-empty > svg { flex: 0 0 auto; margin-top: 1px; }
+.st-device-controls-empty strong {
+  display: block;
+  color: #c5d1d6;
+  font: 600 8px var(--font-instrument);
+  letter-spacing: .1em;
+}
+.st-device-controls-empty p {
+  max-width: 900px;
+  margin-top: 6px;
+  color: #81909c;
+  font-size: 9px;
+  line-height: 1.8;
+}
+.st-device-capability-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.st-device-capability-list > span {
+  width: 100%;
+  margin-bottom: 2px;
+  color: #8594a0;
+  font: 7px var(--font-instrument);
+  letter-spacing: .1em;
+}
+.st-device-capability-list code {
+  padding: 6px 8px;
+  border: 1px solid rgba(131,173,152,.23);
+  background: rgba(131,173,152,.06);
+  color: #a7cbb4;
+  font: 7px var(--font-mono);
+}
+.st-device-control-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
+}
+.st-device-control-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 11px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  background: #0c131c;
+}
+.st-device-control-card.is-wide { grid-column: 1/-1; }
+.st-device-control-card > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.st-device-control-card > div:first-child span {
+  color: #c9a477;
+  font: 7px var(--font-instrument);
+  letter-spacing: .1em;
+}
+.st-device-control-card > div:first-child strong {
+  color: #d9e2e6;
+  font-size: 12px;
+  font-weight: 550;
+}
+.st-device-control-card > p {
+  margin: 0;
+  color: #84929e;
+  font-size: 8px;
+  line-height: 1.8;
+}
+.st-device-control-card label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.st-device-control-card label > span {
+  color: #84929e;
+  font: 7px var(--font-instrument);
+  letter-spacing: .08em;
+}
+.st-device-control-card input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  outline: none;
+  background: #101923;
+  color: #dbe3e7;
+  font-size: 10px;
+}
+.st-device-control-card input:focus { border-color: #7ca6b8; }
+.st-device-control-card button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #678c9a;
+  background: #17303a;
+  color: #d5e4e9;
+  font: 600 7px var(--font-instrument);
+  letter-spacing: .07em;
+  transition: background .16s ease,border-color .16s ease;
+}
+.st-device-control-card button:hover:not(:disabled) {
+  border-color: #8bb4c2;
+  background: #214654;
+}
+.st-device-control-card button:disabled { opacity: .4; cursor: not-allowed; }
+.st-device-control-card button.is-secondary {
+  border-color: var(--border-strong);
+  background: transparent;
+  color: #afbdc6;
+}
+.st-device-control-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.st-device-control-actions > button { flex: 1; }
+.st-device-control-actions.is-column { flex-direction: column; }
+.st-device-control-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.st-device-safety-confirm,.st-device-tracking-toggle {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 8px !important;
+  color: #b3c0c8;
+  font-size: 8px;
+  line-height: 1.7;
+}
+.st-device-safety-confirm input,.st-device-tracking-toggle input {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  accent-color: #83ad98;
+}
+.st-device-command-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(131,173,152,.28);
+  background: rgba(131,173,152,.06);
+  color: #a6cbb4;
+  font-size: 9px;
+  line-height: 1.7;
+}
+.st-device-command-result svg { flex: 0 0 auto; margin-top: 1px; }
+.st-device-control-footnote {
+  margin-top: 13px;
+  color: #758493;
+  font-size: 8px;
+  line-height: 1.85;
+}
+@media(max-width:900px) {
+  .st-device-control-grid { grid-template-columns: 1fr; }
+  .st-device-control-status { grid-template-columns: 1fr 1fr; }
+  .st-device-control-card.is-wide { grid-column: auto; }
+}
+@media(max-width:650px) {
+  .st-device-control-status { grid-template-columns: 1fr; }
+  .st-device-control-fields { grid-template-columns: 1fr; }
+  .st-device-control-actions { flex-direction: column; }
+  .st-device-observatory-link { align-items: flex-start; }
+  .st-device-observatory-link > svg:last-child { flex: 0 0 auto; }
+}
