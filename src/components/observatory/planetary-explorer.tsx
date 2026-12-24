@@ -69,10 +69,11 @@ type CesiumHandler = {
   setInputAction: (callback: (movement: { position: unknown }) => void, type: unknown) => void;
   destroy: () => void;
 };
+type CesiumImageryLayer = { show: boolean; alpha: number };
 type CesiumViewer = {
   destroy: () => void;
   isDestroyed: () => boolean;
-  imageryLayers: { addImageryProvider: (provider: unknown) => unknown };
+  imageryLayers: { addImageryProvider: (provider: unknown) => CesiumImageryLayer };
   entities: { add: (entity: Record<string, unknown>) => unknown };
   camera: {
     flyTo: (options: { destination: unknown; duration?: number; orientation?: Record<string, number> }) => void;
@@ -347,11 +348,12 @@ export function PlanetaryExplorer() {
   const [viewerStatus, setViewerStatus] = useState<"loading" | "ready" | "error">("loading");
   const [viewerMessage, setViewerMessage] = useState("Preparing the 3D planetary globe…");
   const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);
-  const [fullscreen, setFullscreen] = useState(false);
+  const [labelsVisible, setLabelsVisible] = useState(true);
   const shellRef = useRef<HTMLDivElement>(null);
   const viewerContainerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<CesiumViewer | null>(null);
   const markerEntitiesRef = useRef<unknown[]>([]);
+  const labelsLayerRef = useRef<CesiumImageryLayer | null>(null);
   const featureByIdRef = useRef<Map<string, Location>>(new Map());
 
   const planet = PLANETS.find((item) => item.id === selectedId) || PLANETS[0];
@@ -460,6 +462,20 @@ export function PlanetaryExplorer() {
         const provider = imageryProviderOptions(planet, Cesium);
         if (provider) viewer.imageryLayers.addImageryProvider(provider);
 
+        if (planet.id === "earth") {
+          const labelsProvider = new Cesium.UrlTemplateImageryProvider({
+            url: "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+            tilingScheme: new Cesium.WebMercatorTilingScheme(),
+            maximumLevel: 19,
+            credit: "Esri, Garmin, HERE, MapmyIndia, © OpenStreetMap contributors, and the GIS User Community.",
+          });
+          labelsLayerRef.current = viewer.imageryLayers.addImageryProvider(labelsProvider);
+          labelsLayerRef.current.show = labelsVisible;
+          labelsLayerRef.current.alpha = 1;
+        } else {
+          labelsLayerRef.current = null;
+        }
+
         const home = knownLocations[0];
         viewer.camera.flyTo({
           destination: Cesium.Cartesian3.fromDegrees(home?.longitude ?? 0, home?.latitude ?? 0, heightForBody(planet)),
@@ -527,6 +543,7 @@ export function PlanetaryExplorer() {
       }
       viewerRef.current = null;
       markerEntitiesRef.current = [];
+      labelsLayerRef.current = null;
       featureByIdRef.current.clear();
     };
   }, [planet, knownLocations]);
@@ -708,6 +725,20 @@ export function PlanetaryExplorer() {
               <small>{planet.category} · MEAN RADIUS {planet.radiusKm.toLocaleString()} KM</small>
             </div>
             <div className="st-planetary-explorer__viewer-actions">
+              {planet.id === "earth" && (
+                <button
+                  type="button"
+                  aria-pressed={labelsVisible}
+                  className={labelsVisible ? "is-selected" : ""}
+                  onClick={() => {
+                    const next = !labelsVisible;
+                    setLabelsVisible(next);
+                    if (labelsLayerRef.current) labelsLayerRef.current.show = next;
+                  }}
+                >
+                  <MapPin size={13} /> LABELS {labelsVisible ? "ON" : "OFF"}
+                </button>
+              )}
               <button type="button" onClick={resetView} disabled={planet.viewerMode === "eyes"}><RotateCcw size={13} /> RESET VIEW</button>
               <button type="button" onClick={() => void toggleFullscreen()}><Maximize2 size={14} /> FULL SCREEN</button>
             </div>
