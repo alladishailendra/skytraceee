@@ -340,6 +340,7 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
     } finally {
       reader.releaseLock();
       readerRef.current = null;
+      rejectPendingCommands("Serial connection closed before the command was acknowledged.");
 
       try {
         await port.close();
@@ -350,6 +351,7 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
       portRef.current = null;
       setPortOpen(false);
       setHandshake(false);
+      setCapabilities([]);
       stopRequestedRef.current = false;
 
       try {
@@ -410,6 +412,7 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
 
   async function disconnectSerial() {
     stopRequestedRef.current = true;
+    rejectPendingCommands("Operator disconnected the hardware session.");
     const reader = readerRef.current;
 
     if (reader) {
@@ -434,24 +437,139 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
     }
   }
 
-  async function requestIdentification() {
+  async function sendHardwareCommand(
+    command: CommandCapability | "identify",
+    params: Record<string, unknown> = {},
+    label = command
+  ) {
     const port = portRef.current;
-    if (!port?.writable) {
-      setError("The serial connection is not writable.");
+    if (!port?.writable || !portOpen) {
+      setError("Connect the controller before sending a command.");
+      return;
+    }
+    if (!handshake && command !== "identify") {
+      setError("Wait for the controller hello message before using hardware controls.");
+      return;
+    }
+    if (command !== "identify" && !capabilities.includes(command)) {
+      setError("This controller has not advertised support for " + command + ".");
       return;
     }
 
+    const requestId = typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : "st-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+    setCommandBusy(command);
+    setCommandResult("");
+    setError("");
+
+    let writer: WritableStreamDefaultWriter<Uint8Array> | null = null;
     try {
-      const writer = port.writable.getWriter();
-      await writer.write(new TextEncoder().encode(JSON.stringify({
+      const acknowledgement = new Promise<CommandResult>((resolve, reject) => {
+        const timeout = window.setTimeout(() => {
+          pendingCommandsRef.current.delete(requestId);
+          reject(new Error("No acknowledgement received for " + label + " within 8 seconds. The controller may not implement this command."));
+        }, 8000);
+        pendingCommandsRef.current.set(requestId, { resolve, reject, timeout });
+      });
+
+      writer = port.writable.getWriter();
+      const packet = {
         type: "command",
-        command: "identify",
-      }) + "\n"));
+        request_id: requestId,
+        command,
+        params,
+      };
+      await writer.write(new TextEncoder().encode(JSON.stringify(packet) + "\n"));
       writer.releaseLock();
-      setNotice("Identification request sent to the controller.");
+      writer = null;
+
+      if (command === "identify") {
+        setNotice("Identification request sent. Waiting for a hello message.");
+        return;
+      }
+
+      const result = await acknowledgement;
+      setNotice(result.message || label + " acknowledged by the controller.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not send the identification request.");
+      const pending = pendingCommandsRef.current.get(requestId);
+      if (pending) {
+        window.clearTimeout(pending.timeout);
+        pendingCommandsRef.current.delete(requestId);
+      }
+      setCommandResult(cause instanceof Error ? cause.message : "The controller did not acknowledge the command.");
+      setError(cause instanceof Error ? cause.message : "The controller did not acknowledge the command.");
+    } finally {
+      writer?.releaseLock();
+      setCommandBusy("");
     }
+  }
+
+  function rejectPendingCommands(reason: string) {
+    for (const [requestId, pending] of pendingCommandsRef.current.entries()) {
+      window.clearTimeout(pending.timeout);
+      pendingCommandsRef.current.delete(requestId);
+      pending.reject(new Error(reason));
+    }
+  }
+
+  async function requestIdentification() {
+    await sendHardwareCommand("identify", {}, "Identify device");
+  }
+
+  async function setRelay(value: boolean) {
+    const channel = Number(relayChannel);
+    if (!Number.isInteger(channel) || channel < 0 || channel > 31) {
+      setError("Relay channel must be an integer from 0 to 31.");
+      return;
+    }
+    await sendHardwareCommand("relay.write", { channel, value }, value ? "Relay ON" : "Relay OFF");
+  }
+
+  async function setGpio(value: boolean) {
+    const pin = Number(gpioPin);
+    if (!Number.isInteger(pin) || pin < 0 || pin > 255) {
+      setError("GPIO pin must be an integer from 0 to 255.");
+      return;
+    }
+    await sendHardwareCommand("gpio.write", { pin, value }, "GPIO " + pin + (value ? " HIGH" : " LOW"));
+  }
+
+  async function applyServoAngle() {
+    const channel = Number(servoChannel);
+    const angle = Number(servoAngle);
+    if (!Number.isInteger(channel) || channel < 0 || channel > 31 || !Number.isFinite(angle) || angle < 0 || angle > 180) {
+      setError("Servo channel must be 0–31 and angle must be 0–180 degrees.");
+      return;
+    }
+    await sendHardwareCommand("servo.set_angle", { channel, angle }, "Servo position");
+  }
+
+  async function captureCameraFrame() {
+    const seconds = Number(exposureSeconds);
+    if (!Number.isFinite(seconds) || seconds < 0.05 || seconds > 120) {
+      setError("Exposure must be between 0.05 and 120 seconds.");
+      return;
+    }
+    await sendHardwareCommand("camera.capture", { exposure_seconds: seconds }, "Camera capture");
+  }
+
+  async function slewMount() {
+    const ra = Number(slewRa);
+    const dec = Number(slewDec);
+    if (!Number.isFinite(ra) || ra < 0 || ra >= 24 || !Number.isFinite(dec) || dec < -90 || dec > 90) {
+      setError("Right ascension must be 0–24 hours and declination −90° to +90°.");
+      return;
+    }
+    if (!movementConfirmed) {
+      setError("Confirm that the mount travel path is clear before slewing.");
+      return;
+    }
+    await sendHardwareCommand("mount.slew_equatorial", {
+      right_ascension_hours: ra,
+      declination_degrees: dec,
+      operator_confirmed: true,
+    }, "Telescope slew");
   }
 
   useEffect(() => {
