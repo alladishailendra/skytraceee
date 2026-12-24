@@ -210,11 +210,41 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
 
     if (!isRecord(parsed) || typeof parsed.type !== "string") return;
     const type = parsed.type;
-    if (type !== "hello" && type !== "heartbeat" && type !== "telemetry") return;
 
     setLastLine(line.slice(0, 500));
     setLastPacketAt(new Date().toISOString());
     setPacketCount((count) => count + 1);
+
+    if (type === "command_result" || type === "ack") {
+      const requestId = typeof parsed.request_id === "string"
+        ? parsed.request_id
+        : typeof parsed.command_id === "string"
+          ? parsed.command_id
+          : "";
+      const pending = requestId ? pendingCommandsRef.current.get(requestId) : undefined;
+      if (!pending) return;
+      window.clearTimeout(pending.timeout);
+      pendingCommandsRef.current.delete(requestId);
+      const result: CommandResult = {
+        request_id: requestId,
+        success: parsed.success === true || parsed.ok === true,
+        ok: parsed.ok === true || parsed.success === true,
+        message: typeof parsed.message === "string" ? parsed.message : undefined,
+        error: typeof parsed.error === "string" ? parsed.error : undefined,
+      };
+      if (result.success) {
+        setCommandResult(result.message || "Controller acknowledged the command.");
+        setNotice(result.message || "Command acknowledged by the controller.");
+        pending.resolve(result);
+      } else {
+        const reason = result.error || result.message || "The controller rejected the command.";
+        setCommandResult(reason);
+        pending.reject(new Error(reason));
+      }
+      return;
+    }
+
+    if (type !== "hello" && type !== "heartbeat" && type !== "telemetry") return;
 
     const reportedHardwareId = typeof parsed.hardware_id === "string" ? parsed.hardware_id.trim() : "";
     if (device.hardware_id && reportedHardwareId && reportedHardwareId !== device.hardware_id) {
@@ -225,7 +255,13 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
 
     if (type === "hello" || type === "heartbeat") {
       setHandshake(true);
-      setNotice(type === "hello" ? "Controller identity received." : "Device heartbeat received.");
+      if (type === "hello") {
+        const reported = Array.isArray(parsed.capabilities)
+          ? parsed.capabilities.filter((value): value is string => typeof value === "string" && value.length <= 64)
+          : [];
+        setCapabilities(reported);
+      }
+      setNotice(type === "hello" ? "Controller identity received. Device capabilities updated." : "Device heartbeat received.");
       try {
         await postDeviceMessage(device, parsed);
         setError("");
