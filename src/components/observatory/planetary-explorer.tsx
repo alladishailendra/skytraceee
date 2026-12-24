@@ -470,7 +470,7 @@ export function PlanetaryExplorer() {
             credit: "Esri, Garmin, HERE, MapmyIndia, © OpenStreetMap contributors, and the GIS User Community.",
           });
           labelsLayerRef.current = viewer.imageryLayers.addImageryProvider(labelsProvider);
-          labelsLayerRef.current.show = labelsVisible;
+          labelsLayerRef.current.show = true;
           labelsLayerRef.current.alpha = 1;
         } else {
           labelsLayerRef.current = null;
@@ -559,6 +559,7 @@ export function PlanetaryExplorer() {
     const matchedPlanet = PLANETS.find((item) => item.name.toLowerCase() === query.toLowerCase());
     if (matchedPlanet) {
       setSelectedId(matchedPlanet.id);
+      setLabelsVisible(true);
       setSearch("");
       return;
     }
@@ -698,6 +699,7 @@ export function PlanetaryExplorer() {
                 className={item.id === selectedId ? "is-active" : ""}
                 onClick={() => {
                   setSelectedId(item.id);
+                  setLabelsVisible(true);
                   setSearch("");
                   setSearchResults([]);
                   setSearchError("");
