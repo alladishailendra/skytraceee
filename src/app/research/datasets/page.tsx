@@ -19,7 +19,7 @@ export default async function DatasetsPage() {
     supabase.auth.getUser(),
     supabase
       .from("datasets")
-      .select("id,owner_id,name,description,dataset_type,visibility,created_at,updated_at")
+      .select("id,owner_id,name,description,dataset_type,visibility,metadata,created_at,updated_at")
       .order("updated_at", { ascending: false })
       .limit(100),
     supabase
@@ -114,7 +114,7 @@ export default async function DatasetsPage() {
           <div className="st-dataset-list">
             {datasets.map((dataset, index) => {
               const ownsDataset = dataset.owner_id === user?.id;
-              const attachedCount = ownsDataset ? (linkCounts.get(dataset.id) ?? 0) : null;
+              const attachedCount = ownsDataset ? (linkCounts.get(dataset.id) ?? 0) : null;\n              const metadata = dataset.metadata && typeof dataset.metadata === "object" ? dataset.metadata as Record<string, unknown> : {};\n              const sourceRecordCount = Array.isArray(metadata.external_records) ? metadata.external_records.length : 0;
               return (
                 <article className="st-dataset-row" key={dataset.id}>
                   <span className="st-dataset-row__index">{String(index + 1).padStart(2, "0")}</span>
@@ -127,7 +127,7 @@ export default async function DatasetsPage() {
                     <p>{dataset.description || "No dataset description has been added."}</p>
                     <div className="st-dataset-row__meta">
                       <span>{dataset.dataset_type.replaceAll("_", " ").toUpperCase()}</span>
-                      <span>{ownsDataset ? attachedCount + " LINKED OBSERVATIONS" : "MEMBERSHIP COUNT NOT AVAILABLE"}</span>
+                      <span>{ownsDataset ? attachedCount + " LINKED OBSERVATIONS · " + sourceRecordCount + " EXTERNAL SOURCE RECORDS" : "MEMBERSHIP COUNT NOT AVAILABLE"}</span>
                       <span>UPDATED {new Date(dataset.updated_at).toLocaleDateString()}</span>
                     </div>
                   </div>
