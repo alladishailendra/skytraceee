@@ -44,7 +44,11 @@ export default function PasskeyManager() {
   }, [supabase]);
 
   useEffect(() => {
-    void loadPasskeys();
+    const request = window.setTimeout(() => {
+      void loadPasskeys();
+    }, 0);
+
+    return () => window.clearTimeout(request);
   }, [loadPasskeys]);
 
   async function registerPasskey() {
