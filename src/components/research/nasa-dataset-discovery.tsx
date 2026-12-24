@@ -286,7 +286,7 @@ export function NasaDatasetDiscovery({ datasets }: { datasets: DatasetOption[] }
         {targetDataset === "new" && <label className="mt-3 block text-[9px] tracking-wider text-slate-500">COLLECTION PURPOSE (OPTIONAL)
           <textarea value={collectionDescription} onChange={(event) => setCollectionDescription(event.target.value)} maxLength={2000} rows={2} placeholder="Describe why these records belong together and how you intend to analyse them." className="mt-2 block w-full resize-y border border-white/10 bg-[#07101d] px-3 py-3 text-xs text-white outline-none placeholder:text-slate-600"/>
         </label>}
-        <div className="mt-3 flex items-start gap-2 text-[9px] leading-5 text-slate-600"><X size={12} className="mt-0.5 shrink-0"/> NASA records retain their original source links and attribution metadata. Check the provider's terms before redistributing media or building a public training dataset.</div>
+        <div className="mt-3 flex items-start gap-2 text-[9px] leading-5 text-slate-600"><X size={12} className="mt-0.5 shrink-0"/> NASA records retain their original source links and attribution metadata. Check the provider&apos;s terms before redistributing media or building a public training dataset.</div>
       </div>
     </section>
   );
