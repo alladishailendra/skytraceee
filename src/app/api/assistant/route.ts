@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -156,9 +156,11 @@ export async function POST(request: NextRequest) {
 
     const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash";
     const requestedThinking = process.env.GEMINI_THINKING_LEVEL?.trim().toLowerCase();
-    const thinkingLevel = requestedThinking === "medium" || requestedThinking === "high"
-      ? requestedThinking
-      : "low";
+    const thinkingLevel = requestedThinking === "high"
+      ? ThinkingLevel.HIGH
+      : requestedThinking === "medium"
+        ? ThinkingLevel.MEDIUM
+        : ThinkingLevel.LOW;
 
     const ai = getClient(apiKey);
     const contents = history.map((item) => ({
@@ -277,7 +279,7 @@ export async function POST(request: NextRequest) {
       async cancel() {
         cancelled = true;
         try {
-          await iterator.return?.();
+          await iterator.return?.(undefined);
         } catch {
           // The browser has already left the stream.
         }
