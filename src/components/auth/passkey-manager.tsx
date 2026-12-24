@@ -21,18 +21,22 @@ export default function PasskeyManager() {
   const [message, setMessage] = useState("");
 
   const loadPasskeys = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
     try {
       const { data, error: listError } = await supabase.auth.passkey.list();
       if (listError) throw listError;
       setPasskeys((data ?? []) as PasskeyRecord[]);
+      setError("");
     } catch (err) {
+      const code =
+        typeof err === "object" && err !== null && "code" in err
+          ? String(err.code)
+          : "";
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load passkeys for this account."
+        code === "passkey_disabled"
+          ? "Passkeys are not enabled in this Supabase project yet. Enable them under Authentication → Passkeys in the Supabase Dashboard."
+          : err instanceof Error
+            ? err.message
+            : "Unable to load passkeys for this account."
       );
     } finally {
       setLoading(false);
@@ -159,7 +163,10 @@ export default function PasskeyManager() {
           </p>
           <button
             type="button"
-            onClick={() => void loadPasskeys()}
+            onClick={() => {
+              setLoading(true);
+              void loadPasskeys();
+            }}
             disabled={loading}
             className="text-[10px] text-[#8bd8e8] hover:underline disabled:opacity-50"
           >
