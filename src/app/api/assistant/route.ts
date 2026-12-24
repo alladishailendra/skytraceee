@@ -155,9 +155,12 @@ export async function POST(request: NextRequest) {
 
     const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash";
     const requestedThinking = process.env.GEMINI_THINKING_LEVEL?.trim().toLowerCase();
+    const needsDeeperReasoning =
+      message.length > 280 ||
+      /\\b(derive|design|compare|calculate|debug|architecture|interpret|analyse|analyze|research|hypothesis|methodology|estimate|optimise|optimize|troubleshoot|workflow|algorithm|equation|proof|physics model)\\b/i.test(message);
     const thinkingLevel = requestedThinking === "high"
       ? ThinkingLevel.HIGH
-      : requestedThinking === "medium"
+      : requestedThinking === "medium" || (!requestedThinking && needsDeeperReasoning)
         ? ThinkingLevel.MEDIUM
         : ThinkingLevel.LOW;
 
