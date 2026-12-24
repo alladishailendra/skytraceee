@@ -15,7 +15,6 @@ import {
   RotateCcw,
   Search,
   Satellite,
-  Telescope,
 } from "lucide-react";
 
 type Planet = {
@@ -108,6 +107,8 @@ declare global {
     __skytraceCesiumPromise?: Promise<void>;
   }
 }
+
+const EMPTY_LOCATIONS: Location[] = [];
 
 const PLANETS: Planet[] = [
   {
@@ -357,14 +358,7 @@ export function PlanetaryExplorer() {
   const featureByIdRef = useRef<Map<string, Location>>(new Map());
 
   const planet = PLANETS.find((item) => item.id === selectedId) || PLANETS[0];
-  const knownLocations = FEATURES[selectedId] || [];
-  const filteredLocations = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return knownLocations;
-    return knownLocations.filter((location) =>
-      (location.name + " " + location.kind + " " + location.description).toLowerCase().includes(query)
-    );
-  }, [knownLocations, search]);
+  const knownLocations = FEATURES[selectedId] ?? EMPTY_LOCATIONS;
 
   const flyToLocation = useCallback((location: Location) => {
     setSelectedLocation(location);
