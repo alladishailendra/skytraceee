@@ -79,6 +79,7 @@ type CesiumViewer = {
   };
   scene: {
     canvas: HTMLCanvasElement;
+    globe: { enableLighting: boolean; showGroundAtmosphere: boolean };
     screenSpaceCameraController: { enableTilt: boolean; enableRotate: boolean; enableZoom: boolean };
     pick: (position: unknown) => CesiumPicked | undefined;
   };
