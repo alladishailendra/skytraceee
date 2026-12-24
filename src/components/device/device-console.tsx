@@ -961,6 +961,7 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
             <div className="st-device-protocol-note">
               <strong>Hardware requirements</strong>
               <p>USB serial at the selected baud rate; newline-delimited UTF-8 JSON; one registered SKYTRACE device per connection. Supported telemetry keys are temperature_c, humidity_percent, pressure_hpa, light_lux, sky_brightness, cloud_estimate_percent, wind_speed_ms, rain_detected and battery_voltage.</p>
+              <a href="https://github.com/alladishailendra/skytraceee/blob/redesign/observatory-console/docs/device-control-protocol.md" target="_blank" rel="noreferrer">READ THE COMPLETE FIRMWARE COMMAND PROTOCOL <ArrowUpRight size={12} /></a>
             </div>
           </section>
 
