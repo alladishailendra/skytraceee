@@ -5960,3 +5960,10 @@ body { background: #f5f4f0; color: #20262b; }
   .st-planetary-explorer__feature-list button { justify-content: flex-start; }
   .st-planetary-explorer__feature-list strong { max-width: none; }
 }
+
+
+.st-planetary-explorer__viewer-actions button.is-selected {
+  border-color: #b99a70;
+  background: #c1a177;
+  color: #171d20;
+}
