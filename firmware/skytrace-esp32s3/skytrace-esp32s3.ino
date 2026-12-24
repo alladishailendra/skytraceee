@@ -1,29 +1,20 @@
 /*
  * SKYTRACE ESP32-S3 USB Serial Bridge
- * Firmware: 0.3.0
+ * Firmware: 0.3.1
  *
- * Board-agnostic first-stage firmware for ESP32-S3 boards supported by
- * the Espressif Arduino core, when a working USB CDC or USB-to-UART
- * serial interface is exposed.
+ * Board-agnostic starter for ESP32-S3 boards supported by the
+ * Espressif Arduino core, with USB CDC or USB-to-UART serial exposed.
+ * No GPIO, camera, PSRAM or flash-size assumptions.
  *
- * No board-specific GPIO, camera, PSRAM or flash-size assumptions.
  * Only status.read is implemented and advertised.
- *
- * Register this hardware ID in SKYTRACE:
- * SKYTRACE-ESP32S3-01
- *
- * Arduino IDE:
- * - Select the exact board profile when available.
- * - Use ESP32S3 Dev Module only if appropriate for your board.
- * - Native USB CDC: enable USB CDC On Boot and use the board's USB mode.
- * - USB-to-UART bridge: use the board's UART port and upload settings.
- * - Serial protocol baud rate: 115200.
+ * Register hardware ID: SKYTRACE-ESP32S3-01
+ * Serial protocol baud rate: 115200.
  */
 
 #include <Arduino.h>
 
 static const char* HARDWARE_ID = "SKYTRACE-ESP32S3-01";
-static const char* FIRMWARE_VERSION = "0.3.0";
+static const char* FIRMWARE_VERSION = "0.3.1";
 static const unsigned long HEARTBEAT_INTERVAL_MS = 5000;
 static const size_t MAX_COMMAND_LENGTH = 1024;
 
@@ -31,7 +22,12 @@ unsigned long lastHeartbeatAt = 0;
 String commandBuffer;
 
 String readJsonString(const String& json, const char* key) {
-  const String token = String("\\\"") + key + "\\\"";
+  String token;
+  token.reserve(strlen(key) + 2);
+  token += '"';
+  token += key;
+  token += '"';
+
   const int keyPosition = json.indexOf(token);
   if (keyPosition < 0) return "";
 
@@ -48,39 +44,39 @@ String readJsonString(const String& json, const char* key) {
 }
 
 void sendHello() {
-  Serial.print("{\\\"type\\\":\\\"hello\\\",\\\"hardware_id\\\":\\\"");
+  Serial.print("{\"type\":\"hello\",\"hardware_id\":\"");
   Serial.print(HARDWARE_ID);
-  Serial.print("\\\",\\\"firmware_version\\\":\\\"");
+  Serial.print("\",\"firmware_version\":\"");
   Serial.print(FIRMWARE_VERSION);
-  Serial.println("\\\",\\\"board\\\":\\\"ESP32-S3\\\",\\\"transport\\\":\\\"USB-Serial\\\",\\\"capabilities\\\":[\\\"status.read\\\"]}");
+  Serial.println("\",\"board\":\"ESP32-S3\",\"transport\":\"USB-Serial\",\"capabilities\":[\"status.read\"]}");
 }
 
 void sendHeartbeat() {
-  Serial.print("{\\\"type\\\":\\\"heartbeat\\\",\\\"hardware_id\\\":\\\"");
+  Serial.print("{\"type\":\"heartbeat\",\"hardware_id\":\"");
   Serial.print(HARDWARE_ID);
-  Serial.print("\\\",\\\"firmware_version\\\":\\\"");
+  Serial.print("\",\"firmware_version\":\"");
   Serial.print(FIRMWARE_VERSION);
-  Serial.print("\\\",\\\"uptime_ms\\\":");
+  Serial.print("\",\"uptime_ms\":");
   Serial.print(millis());
   Serial.println("}");
 }
 
 void sendStatusResult(const String& requestId) {
-  Serial.print("{\\\"type\\\":\\\"command_result\\\",\\\"request_id\\\":\\\"");
+  Serial.print("{\"type\":\"command_result\",\"request_id\":\"");
   Serial.print(requestId);
-  Serial.print("\\\",\\\"success\\\":true,\\\"message\\\":\\\"ESP32-S3 is responding\\\",\\\"data\\\":{\\\"uptime_ms\\\":");
+  Serial.print("\",\"success\":true,\"message\":\"ESP32-S3 is responding\",\"data\":{\"uptime_ms\":");
   Serial.print(millis());
-  Serial.print(",\\\"free_heap_bytes\\\":");
+  Serial.print(",\"free_heap_bytes\":");
   Serial.print(ESP.getFreeHeap());
   Serial.println("}}");
 }
 
 void sendCommandError(const String& requestId, const char* message) {
-  Serial.print("{\\\"type\\\":\\\"command_result\\\",\\\"request_id\\\":\\\"");
+  Serial.print("{\"type\":\"command_result\",\"request_id\":\"");
   Serial.print(requestId);
-  Serial.print("\\\",\\\"success\\\":false,\\\"error\\\":\\\"");
+  Serial.print("\",\"success\":false,\"error\":\"");
   Serial.print(message);
-  Serial.println("\\"}");
+  Serial.println("\"}");
 }
 
 void handleCommand(const String& line) {
@@ -108,7 +104,7 @@ void handleCommand(const String& line) {
 void setup() {
   Serial.begin(115200);
 
-  // Allow native USB CDC to enumerate, without blocking indefinitely.
+  // Allow native USB CDC to enumerate without blocking indefinitely.
   const unsigned long start = millis();
   while (!Serial && millis() - start < 3000) {
     delay(10);
@@ -124,11 +120,11 @@ void loop() {
   while (Serial.available() > 0) {
     const char incoming = static_cast<char>(Serial.read());
 
-    if (incoming == '\\n') {
+    if (incoming == '\n') {
       commandBuffer.trim();
       if (commandBuffer.length() > 0) handleCommand(commandBuffer);
       commandBuffer = "";
-    } else if (incoming != '\\r') {
+    } else if (incoming != '\r') {
       if (commandBuffer.length() < MAX_COMMAND_LENGTH) {
         commandBuffer += incoming;
       } else {
