@@ -6214,3 +6214,13 @@ body { background: #f5f4f0; color: #20262b; }
   .st-device-observatory-link { align-items: flex-start; }
   .st-device-observatory-link > svg:last-child { flex: 0 0 auto; }
 }
+
+.st-device-protocol-note a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  color: #a8c5d0;
+  font: 600 7px var(--font-instrument);
+  letter-spacing: .07em;
+}
