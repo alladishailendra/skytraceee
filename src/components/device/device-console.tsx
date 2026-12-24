@@ -160,6 +160,8 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
   const [lastLine, setLastLine] = useState("");
   const [lastPacketAt, setLastPacketAt] = useState<string | null>(null);
   const [packetCount, setPacketCount] = useState(0);
+  const [clockNow, setClockNow] = useState(0);
+  const packetSequenceRef = useRef(0);
   const [savedCount, setSavedCount] = useState(0);
   const [readings, setReadings] = useState(initialReadings);
   const [deviceRecords, setDeviceRecords] = useState(devices);
@@ -188,8 +190,8 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
     .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime())
     .slice(-40);
   const latest = selectedReadings[selectedReadings.length - 1] ?? null;
-  const lastSeenAgeMs = selectedDevice?.last_seen_at
-    ? Date.now() - new Date(selectedDevice.last_seen_at).getTime()
+  const lastSeenAgeMs = selectedDevice?.last_seen_at && clockNow > 0
+    ? clockNow - new Date(selectedDevice.last_seen_at).getTime()
     : Number.POSITIVE_INFINITY;
   const cloudHeartbeatFresh = lastSeenAgeMs >= 0 && lastSeenAgeMs <= 30000;
   const databaseConnectionLabel = selectedDevice?.status === "online" && cloudHeartbeatFresh
@@ -283,7 +285,7 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
     }
 
     const reading: SensorReading = {
-      id: "serial-" + Date.now() + "-" + packetCount,
+      id: "serial-" + String(++packetSequenceRef.current),
       device_id: device.id,
       recorded_at: typeof parsed.timestamp === "string" ? parsed.timestamp : new Date().toISOString(),
       temperature_c: finite(parsed.temperature_c),
@@ -585,6 +587,16 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
       operator_confirmed: true,
     }, "Telescope slew");
   }
+
+  useEffect(() => {
+    const tick = () => setClockNow(Date.now());
+    const initialTick = window.setTimeout(tick, 0);
+    const interval = window.setInterval(tick, 10000);
+    return () => {
+      window.clearTimeout(initialTick);
+      window.clearInterval(interval);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
