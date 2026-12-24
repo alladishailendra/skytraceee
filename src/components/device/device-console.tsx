@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   Activity, AlertTriangle, ArrowUpRight, Cable, CheckCircle2,
   CircleDot, Cpu, Gauge, Radio, RefreshCw, Thermometer,
-  Unplug, Waves, Zap,
+  Unplug, Waves, Zap, Power, ShieldCheck, SlidersHorizontal,
 } from "lucide-react";
 
 type Device = {
@@ -17,6 +17,7 @@ type Device = {
   status: string;
   last_seen_at: string | null;
   connection_type: string;
+  observatory_id: string | null;
 };
 
 type SensorReading = {
@@ -50,6 +51,33 @@ type Props = {
   devices: Device[];
   initialReadings: SensorReading[];
   queryError: string | null;
+};
+
+type CommandCapability =
+  | "status.read"
+  | "gpio.write"
+  | "relay.write"
+  | "servo.set_angle"
+  | "camera.capture"
+  | "camera.set_exposure"
+  | "mount.slew_equatorial"
+  | "mount.abort"
+  | "mount.park"
+  | "mount.set_tracking";
+
+type CommandResult = {
+  request_id?: string;
+  command_id?: string;
+  success?: boolean;
+  ok?: boolean;
+  message?: string;
+  error?: string;
+};
+
+type PendingCommand = {
+  resolve: (result: CommandResult) => void;
+  reject: (error: Error) => void;
+  timeout: number;
 };
 
 const BAUD_RATES = [115200, 9600, 57600, 38400, 230400];
@@ -133,12 +161,26 @@ export function DeviceConsole({ devices, initialReadings, queryError }: Props) {
   const [packetCount, setPacketCount] = useState(0);
   const [savedCount, setSavedCount] = useState(0);
   const [readings, setReadings] = useState(initialReadings);
+  const [deviceRecords, setDeviceRecords] = useState(devices);
+  const [capabilities, setCapabilities] = useState<string[]>([]);
+  const [commandBusy, setCommandBusy] = useState("");
+  const [commandResult, setCommandResult] = useState("");
+  const [gpioPin, setGpioPin] = useState("2");
+  const [relayChannel, setRelayChannel] = useState("1");
+  const [servoChannel, setServoChannel] = useState("0");
+  const [servoAngle, setServoAngle] = useState("90");
+  const [exposureSeconds, setExposureSeconds] = useState("2");
+  const [slewRa, setSlewRa] = useState("12.000");
+  const [slewDec, setSlewDec] = useState("20.000");
+  const [trackingEnabled, setTrackingEnabled] = useState(true);
+  const [movementConfirmed, setMovementConfirmed] = useState(false);
+  const pendingCommandsRef = useRef<Map<string, PendingCommand>>(new Map());
   const portRef = useRef<SerialPortLike | null>(null);
   const readerRef = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null);
   const readTaskRef = useRef<Promise<void> | null>(null);
   const stopRequestedRef = useRef(false);
 
-  const selectedDevice = devices.find((device) => device.id === selectedDeviceId) ?? null;
+  const selectedDevice = deviceRecords.find((device) => device.id === selectedDeviceId) ?? null;
   const selectedReadings = readings
     .filter((reading) => reading.device_id === selectedDeviceId)
     .slice()
