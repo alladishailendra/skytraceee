@@ -87,6 +87,7 @@ export default async function AnalyticsPage() {
   const [
     observationsResult,
     jobsResult,
+    activityJobsResult,
     sensorsResult,
     allObservationsResult,
   ] = await Promise.all([
@@ -104,6 +105,14 @@ export default async function AnalyticsPage() {
       .eq("owner_id", ownerId)
       .order("created_at", { ascending: false })
       .limit(60),
+    supabase
+      .from("analysis_jobs")
+      .select("created_at,status")
+      .eq("owner_id", ownerId)
+      .gte("created_at", since)
+      .lt("created_at", until)
+      .order("created_at", { ascending: true })
+      .limit(10000),
     supabase
       .from("sensor_readings")
       .select("recorded_at,temperature_c")
@@ -192,7 +201,7 @@ export default async function AnalyticsPage() {
     const day = byDay.get(row.uploaded_at.slice(0, 10));
     if (day) day.observations += 1;
   }
-  for (const row of jobs) {
+  for (const row of activityJobsResult.data ?? []) {
     if (!row.created_at) continue;
     const day = byDay.get(row.created_at.slice(0, 10));
     if (day) day.analyses += 1;
@@ -219,6 +228,7 @@ export default async function AnalyticsPage() {
   const queryErrors = [
     observationsResult.error && "Original observation records",
     jobsResult.error && "Analysis job history",
+    activityJobsResult.error && "Analysis activity series",
     resultsResult.error && "Analysis result records",
     measurementsResult.error && "Scientific measurements",
     signedResult.error && "Private original-file links",
@@ -392,7 +402,7 @@ export default async function AnalyticsPage() {
         <AnalyticsCharts
           data={chartData}
           observationError={Boolean(allObservationsResult.error)}
-          jobError={Boolean(jobsResult.error)}
+          jobError={Boolean(activityJobsResult.error)}
           sensorError={Boolean(sensorsResult.error)}
         />
       </section>
