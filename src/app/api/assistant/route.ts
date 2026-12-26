@@ -67,7 +67,10 @@ function getStatus(error: unknown) {
 
 function publicError(error: unknown) {
   const status = getStatus(error);
-  if (status === 429) return { status, message: "SKYTRACE AI has reached the Gemini rate limit. Please retry shortly." };
+  if (status === 429) return {
+    status,
+    message: "SKYTRACE's research service is temporarily at its usage or capacity limit. Your question is preserved in the chat. Try again shortly; if this keeps happening, the workspace administrator needs to review the AI service quota and billing limits.",
+  };
   if (status === 503) return { status, message: "Gemini is temporarily overloaded. Please retry in a moment." };
   if (status === 504) return { status, message: "The model took too long to respond. Try a shorter question or retry." };
   if (status === 401 || status === 403) return { status, message: "Gemini rejected the server API key or its permissions. Check the Gemini API key configured for this deployment." };
@@ -157,7 +160,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "GEMINI_API_KEY is missing from the server environment." }, { status: 503 });
     }
 
-    const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash";
+    const primaryModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash";
+    const fallbackModel = process.env.GEMINI_FALLBACK_MODEL?.trim() || "gemini-3.5-flash";
     const think = body.think === true;
     const webSearch = body.webSearch !== false;
     // Gemini 3.8 Flash supports MEDIUM and HIGH; LOW is not supported.
@@ -182,41 +186,68 @@ export async function POST(request: NextRequest) {
     }
 
     const systemInstruction = SYSTEM_INSTRUCTION;
+    const candidates = [
+      { model: primaryModel, useSearch: webSearch, fallback: false },
+      ...(fallbackModel !== primaryModel
+        ? [{ model: fallbackModel, useSearch: webSearch, fallback: true }]
+        : []),
+      ...(webSearch && fallbackModel !== primaryModel
+        ? [{ model: fallbackModel, useSearch: false, fallback: true }]
+        : []),
+    ];
 
-    // Retry only while opening the stream. Never restart after text has been sent,
-    // because that could duplicate an answer the user has already seen.
+    // Fail over only before any text is streamed. Never restart midway through
+    // an answer, which could duplicate content already shown to the researcher.
     let generatedStream: Awaited<ReturnType<typeof ai.models.generateContentStream>> | null = null;
     let openError: unknown;
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+    let activeModel = primaryModel;
+    let activeWebSearch = webSearch;
+    let usedFallback = false;
+
+    for (let index = 0; index < candidates.length; index += 1) {
+      const candidate = candidates[index];
       try {
         generatedStream = await ai.models.generateContentStream({
-          model,
+          model: candidate.model,
           contents,
           config: {
             systemInstruction,
             maxOutputTokens: think ? 16384 : 12288,
             temperature: 0.2,
             thinkingConfig: { thinkingLevel, includeThoughts: false },
-            tools: webSearch ? [{ googleSearch: {} }] : undefined,
+            tools: candidate.useSearch ? [{ googleSearch: {} }] : undefined,
           },
         });
+        activeModel = candidate.model;
+        activeWebSearch = candidate.useSearch;
+        usedFallback = candidate.fallback;
         break;
       } catch (error) {
         openError = error;
         const status = getStatus(error);
-        if (attempt === 0 && (status === 429 || status === 503)) {
-          await new Promise((resolve) => setTimeout(resolve, 350));
-          continue;
-        }
+        const canFailOver = status === 429 || status === 503;
+        const hasNextCandidate = index < candidates.length - 1;
+
+        console.warn("SKYTRACE AI model attempt failed", {
+          requestId,
+          userId: user.id,
+          model: candidate.model,
+          webSearch: candidate.useSearch,
+          status,
+          fallbackAvailable: canFailOver && hasNextCandidate,
+        });
+
+        if (canFailOver && hasNextCandidate) continue;
         throw error;
       }
     }
 
-    if (!generatedStream) throw openError || new Error("Gemini did not open a response stream.");
+    if (!generatedStream) throw openError || new Error("The research service did not open a response stream.");
 
     const encoder = new TextEncoder();
     let cancelled = false;
     const iterator = generatedStream[Symbol.asyncIterator]();
+    let statusSent = false;
     let answerCharacters = 0;
     let firstTokenAt: number | null = null;
     let usageMetadata: Record<string, unknown> | undefined;
@@ -225,6 +256,17 @@ export async function POST(request: NextRequest) {
 
     const streamBody = new ReadableStream<Uint8Array>({
       async pull(controller) {
+        if (!statusSent) {
+          statusSent = true;
+          controller.enqueue(encodeEvent({
+            type: "status",
+            model: activeModel,
+            fallbackUsed: usedFallback,
+            webSearchRequested: webSearch,
+            webSearchAvailable: activeWebSearch,
+          }));
+          return;
+        }
         try {
           const next = await iterator.next();
           if (cancelled) return;
@@ -246,7 +288,7 @@ export async function POST(request: NextRequest) {
               const timeToFirstTokenMs = firstTokenAt === null ? null : firstTokenAt - startedAt;
               controller.enqueue(encodeEvent({
                 type: "done",
-                model,
+                model: activeModel,
                 requestId,
                 timeToFirstTokenMs,
                 totalDurationMs,
@@ -260,7 +302,9 @@ export async function POST(request: NextRequest) {
               console.info("SKYTRACE AI completed", {
                 requestId,
                 userId: user.id,
-                model,
+                model: activeModel,
+                fallback: usedFallback,
+                webSearch: activeWebSearch,
                 timeToFirstTokenMs,
                 totalDurationMs,
                 answerCharacters,
