@@ -340,25 +340,35 @@ export async function POST(request: NextRequest) {
         }, { status: 503 });
       }
 
-      const knowledgeResult = await supabase.rpc("search_nebula_knowledge", {
-        search_text: message,
-        match_count: 6,
-      }).catch((error: unknown) => ({
-        data: null,
-        error: error instanceof Error ? error : new Error("Knowledge retrieval failed"),
-      }));
+      let knowledgeRows: Array<{
+        title?: string;
+        source_uri?: string;
+        source_type?: string;
+        license_name?: string;
+        heading?: string;
+        page_label?: string;
+        content?: string;
+      }> = [];
 
-      const knowledgeRows = Array.isArray(knowledgeResult.data)
-        ? knowledgeResult.data as Array<{
-            title?: string;
-            source_uri?: string;
-            source_type?: string;
-            license_name?: string;
-            heading?: string;
-            page_label?: string;
-            content?: string;
-          }>
-        : [];
+      try {
+        const { data, error: knowledgeError } = await supabase.rpc("search_nebula_knowledge", {
+          search_text: message,
+          match_count: 6,
+        });
+        if (knowledgeError) {
+          console.warn("NEBULA knowledge retrieval is unavailable", {
+            requestId,
+            message: knowledgeError.message,
+          });
+        } else if (Array.isArray(data)) {
+          knowledgeRows = data;
+        }
+      } catch (error) {
+        console.warn("NEBULA knowledge retrieval failed", {
+          requestId,
+          message: error instanceof Error ? error.message : "Unknown retrieval error",
+        });
+      }
 
       const sourceMap = new Map<string, NebulaSource>();
       const evidence = knowledgeRows.map((row, index) => {
