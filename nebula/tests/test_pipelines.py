@@ -1,0 +1,126 @@
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+NEBULA_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(NEBULA_ROOT))
+
+from knowledge.ingest_jsonl import chunks_from_text, validate_document  # noqa: E402
+from training import prepare_dataset  # noqa: E402
+from training import prepare_corpus  # noqa: E402
+
+
+class KnowledgeIngestionTests(unittest.TestCase):
+    def test_chunking_respects_requested_limit(self) -> None:
+        text = ("A scientifically meaningful paragraph about stellar spectra. " * 16) + "\n\n" + (
+            "A second paragraph about detector calibration. " * 15
+        )
+        chunks = chunks_from_text(text, 500)
+        self.assertGreater(len(chunks), 1)
+        self.assertTrue(all(0 < len(chunk) <= 500 for chunk in chunks))
+        self.assertIn("stellar spectra", " ".join(chunks))
+        self.assertIn("detector calibration", " ".join(chunks))
+
+    def test_document_requires_explicit_rights_basis(self) -> None:
+        document = {
+            "title": "Example source",
+            "source_uri": "https://example.org/science",
+            "source_type": "paper",
+            "license_name": "CC BY 4.0",
+            "rights_basis": "The publisher states this item is CC BY 4.0.",
+            "content": "Scientific text " * 20,
+        }
+        validated = validate_document(document, 1)
+        self.assertEqual(validated["source_type"], "paper")
+        self.assertEqual(len(validated["content_sha256"]), 64)
+
+        del document["rights_basis"]
+        with self.assertRaises(ValueError):
+            validate_document(document, 2)
+
+
+class TrainingDatasetTests(unittest.TestCase):
+    def test_prepare_corpus_deduplicates_and_splits(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "raw-corpus.jsonl"
+            output = root / "prepared-corpus"
+            records = []
+            for index in range(22):
+                records.append({
+                    "source_uri": f"https://example.org/document/{index}",
+                    "license_name": "CC BY 4.0",
+                    "rights_basis": "The source publisher explicitly grants CC BY 4.0.",
+                    "text": (f"Scientific passage {index} about stellar physics and telescope calibration. " * 8),
+                })
+            records.append(dict(records[0]))
+            source.write_text(
+                "\n".join(json.dumps(record) for record in records) + "\n",
+                encoding="utf-8",
+            )
+
+            with patch.object(sys, "argv", [
+                "prepare_corpus.py",
+                "--input", str(source),
+                "--output-dir", str(output),
+                "--seed", "19",
+            ]):
+                result = prepare_corpus.main()
+
+            self.assertEqual(result, 0)
+            manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["unique_documents"], 22)
+            self.assertEqual(manifest["duplicates_removed"], 1)
+            self.assertTrue((output / "train.jsonl").is_file())
+            self.assertTrue((output / "eval.jsonl").is_file())
+
+    def test_prepare_dataset_deduplicates_and_splits(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "raw.jsonl"
+            output = root / "prepared"
+            records = []
+            for index in range(24):
+                records.append({
+                    "messages": [
+                        {"role": "user", "content": f"Explain astronomy concept {index}."},
+                        {"role": "assistant", "content": f"Concept {index} has a measurable scientific definition."},
+                    ],
+                    "source_uri": f"https://example.org/source/{index}",
+                    "license_name": "CC BY 4.0",
+                    "rights_basis": "The source publisher explicitly grants CC BY 4.0.",
+                })
+            # Repeated messages are discarded even if the source metadata differs.
+            records.append(dict(records[0]))
+            source.write_text(
+                "\n".join(json.dumps(record) for record in records) + "\n",
+                encoding="utf-8",
+            )
+
+            with patch.object(sys, "argv", [
+                "prepare_dataset.py",
+                "--input", str(source),
+                "--output-dir", str(output),
+                "--seed", "7",
+            ]):
+                result = prepare_dataset.main()
+
+            self.assertEqual(result, 0)
+            manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["unique_examples"], 24)
+            self.assertEqual(manifest["duplicates_removed"], 1)
+            self.assertEqual(
+                manifest["training_examples"] + manifest["evaluation_examples"],
+                24,
+            )
+            self.assertTrue((output / "train.jsonl").is_file())
+            self.assertTrue((output / "eval.jsonl").is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()

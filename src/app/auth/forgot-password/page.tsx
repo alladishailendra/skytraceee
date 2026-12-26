@@ -37,7 +37,7 @@ export default function ForgotPasswordPage() {
       <div className="w-full rounded-2xl border border-[var(--border)] bg-[var(--sidebar)] p-8">
         <Aperture size={30} className="text-[#8bd8e8]" />
         <h1 className="mt-5 text-2xl font-semibold text-white">Forgot password?</h1>
-        <p className="mt-2 text-sm text-slate-400">Enter your account email and we'll send you a secure reset link.</p>
+        <p className="mt-2 text-sm text-slate-400">Enter your account email and we&apos;ll send you a secure reset link.</p>
         <form onSubmit={submit} className="mt-7 space-y-4">
           <input className="w-full rounded-xl border border-[var(--border)] bg-black/20 p-3 text-sm text-white"
             type="email" required autoComplete="email" value={email}

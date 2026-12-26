@@ -35,9 +35,15 @@ export function SpaceNewsTicker() {
   }, []);
 
   useEffect(() => {
-    loadNews();
+    const initialLoad = window.setTimeout(() => {
+      void loadNews();
+    }, 0);
     const interval = window.setInterval(loadNews, 5 * 60 * 1000);
-    return () => window.clearInterval(interval);
+
+    return () => {
+      window.clearTimeout(initialLoad);
+      window.clearInterval(interval);
+    };
   }, [loadNews]);
 
   const formatDate = (value: string) => {

@@ -1,0 +1,7 @@
+torch>=2.6
+transformers>=4.51
+trl>=0.19
+datasets>=3.6
+accelerate>=1.7
+peft>=0.15
+safetensors>=0.5

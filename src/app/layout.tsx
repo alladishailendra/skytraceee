@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
 import {
-  Inter,
-  Space_Grotesk,
+  DM_Sans,
+  Instrument_Serif,
   IBM_Plex_Mono,
 } from "next/font/google";
 import "./globals.css";
 import { AppShell } from "@/components/layout/app-shell";
 
-const inter = Inter({
+const dmSans = DM_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-dm-sans",
   display: "swap",
 });
 
-const spaceGrotesk = Space_Grotesk({
+const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
-  variable: "--font-space",
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument-serif",
   display: "swap",
 });
 
@@ -41,7 +43,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${inter.variable} ${spaceGrotesk.variable} ${plexMono.variable} antialiased`}
+        className={`${dmSans.variable} ${instrumentSerif.variable} ${plexMono.variable} antialiased`}
       >
         <AppShell>{children}</AppShell>
       </body>
