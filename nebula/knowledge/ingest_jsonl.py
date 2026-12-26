@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode, urlparse
+from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
 
 
@@ -89,6 +89,13 @@ def validate_document(document: Any, line_number: int) -> dict[str, Any]:
         (str(document["source_uri"]).strip() + "\n" + body).encode("utf-8")
     ).hexdigest()
 
+    visibility = str(document.get("visibility", "public")).strip()
+    if visibility not in {"public", "private"}:
+        raise ValueError(f"line {line_number}: visibility must be public or private")
+    owner_id = document.get("owner_id")
+    if visibility == "private" and not owner_id:
+        raise ValueError(f"line {line_number}: private documents require owner_id")
+
     return {
         "title": str(document["title"]).strip(),
         "source_uri": str(document["source_uri"]).strip(),
@@ -99,8 +106,8 @@ def validate_document(document: Any, line_number: int) -> dict[str, Any]:
         "source_version": str(document.get("source_version", "")).strip() or None,
         "source_published_at": document.get("source_published_at") or None,
         "content_sha256": digest,
-        "visibility": "private" if document.get("visibility") == "private" else "public",
-        "owner_id": document.get("owner_id") if document.get("visibility") == "private" else None,
+        "visibility": visibility,
+        "owner_id": owner_id if visibility == "private" else None,
         "metadata": document.get("metadata") if isinstance(document.get("metadata"), dict) else {},
         "content": body,
         "heading": str(document.get("heading", "")).strip() or None,
