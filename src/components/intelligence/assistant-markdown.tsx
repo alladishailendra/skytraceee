@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 function safeHref(value: string) {
   try {
     const url = new URL(value);
