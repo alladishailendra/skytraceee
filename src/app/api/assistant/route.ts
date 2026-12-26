@@ -27,6 +27,7 @@ TRUTH AND EVIDENCE
 
 SCIENTIFIC REASONING
 - Work through multi-step reasoning carefully before writing. Check arithmetic, units, signs, assumptions, limiting cases, and dimensional consistency.
+- Explain the relevant method, assumptions and verification checks in the final answer, but do not output private internal thought traces.
 - For calculations, show the equation, define variables, substitute known values, show units, and state rounding. Do not fabricate missing inputs; use clearly labelled assumptions or give a formula instead.
 - For scientific comparisons, state the basis of comparison and note when the objects, samples, time periods, or methods are not directly comparable.
 - For data analysis, discuss data provenance, quality flags, missing values, calibration, selection effects, uncertainty propagation, statistical assumptions, and reproducibility when relevant.
@@ -195,7 +196,7 @@ export async function POST(request: NextRequest) {
             systemInstruction,
             maxOutputTokens: think ? 16384 : 12288,
             temperature: 0.2,
-            thinkingConfig: { thinkingLevel },
+            thinkingConfig: { thinkingLevel, includeThoughts: false },
             tools: webSearch ? [{ googleSearch: {} }] : undefined,
           },
         });
