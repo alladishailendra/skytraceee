@@ -80,7 +80,7 @@ export default function AuthForm() {
         throw passkeyError;
       }
 
-      await completePasskeySignIn(supabase, data);
+      await completePasskeySignIn(data);
     } catch (err) {
       const errorName =
         typeof err === "object" && err !== null && "name" in err
@@ -119,7 +119,6 @@ export default function AuthForm() {
   }
 
   async function completePasskeySignIn(
-    _supabase: ReturnType<typeof createClient>,
     data: Awaited<ReturnType<ReturnType<typeof createClient>["auth"]["signInWithPasskey"]>>["data"]
   ) {
     // Discoverable passkeys identify the account through the credential itself.
