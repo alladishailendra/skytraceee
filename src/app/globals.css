@@ -6563,3 +6563,34 @@ body { background: #f5f4f0; color: #20262b; }
 @media(prefers-reduced-motion:reduce) {
   .st-chat-streaming > span,.st-chat-spinner { animation:none !important; }
 }
+
+
+/* AI service resilience: make backup responses and retry states clear */
+.st-chat-tag--fallback {
+  color:#6b785d;
+  background:rgba(111,139,105,.08);
+  border-color:rgba(111,139,105,.24);
+}
+.st-chat-fallback-note {
+  margin-top:11px;
+  padding:8px 10px;
+  border-left:2px solid rgba(151,126,89,.55);
+  background:rgba(228,224,211,.42);
+  color:#7f7868;
+  font-size:8px;
+  line-height:1.7;
+}
+.st-chat-error__retry {
+  flex:0 0 auto;
+  min-height:27px;
+  padding:0 9px;
+  border:1px solid rgba(163,94,80,.27);
+  color:#8e594d;
+  font-size:8px;
+  font-weight:600;
+  transition:background .18s ease,border-color .18s ease;
+}
+.st-chat-error__retry:hover {
+  border-color:rgba(163,94,80,.5);
+  background:rgba(255,255,255,.5);
+}
