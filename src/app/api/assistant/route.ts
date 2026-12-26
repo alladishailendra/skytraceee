@@ -221,7 +221,12 @@ export async function POST(request: NextRequest) {
 
     // Fail over only before any text is streamed. Never restart midway through
     // an answer, which could duplicate content already shown to the researcher.
-    let generatedStream: Awaited<ReturnType<typeof ai.models.generateContentStream>> | null = null;
+    type GeminiStream = Awaited<ReturnType<typeof ai.models.generateContentStream>>;
+    type GeminiIterator = ReturnType<GeminiStream[typeof Symbol.asyncIterator]>;
+    type GeminiNext = Awaited<ReturnType<GeminiIterator["next"]>>;
+    let generatedStream: GeminiStream | null = null;
+    let iterator: GeminiIterator | null = null;
+    let firstChunk: GeminiNext | null = null;
     let openError: unknown;
     let activeModel = primaryModel;
     let activeWebSearch = webSearch;
@@ -230,7 +235,7 @@ export async function POST(request: NextRequest) {
     for (let index = 0; index < candidates.length; index += 1) {
       const candidate = candidates[index];
       try {
-        generatedStream = await ai.models.generateContentStream({
+        const candidateStream = await ai.models.generateContentStream({
           model: candidate.model,
           contents,
           config: {
@@ -241,6 +246,13 @@ export async function POST(request: NextRequest) {
             tools: candidate.useSearch ? [{ googleSearch: {} }] : undefined,
           },
         });
+        const candidateIterator = candidateStream[Symbol.asyncIterator]();
+        // Prime the stream while still inside the failover loop. Some provider
+        // errors surface on the first read rather than when the stream is opened.
+        const candidateFirstChunk = await candidateIterator.next();
+        generatedStream = candidateStream;
+        iterator = candidateIterator;
+        firstChunk = candidateFirstChunk;
         activeModel = candidate.model;
         activeWebSearch = candidate.useSearch;
         usedFallback = candidate.fallback;
@@ -265,11 +277,12 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (!generatedStream) throw openError || new Error("The research service did not open a response stream.");
+    if (!generatedStream || !iterator) {
+      throw openError || new Error("The research service did not open a response stream.");
+    }
 
     const encoder = new TextEncoder();
     let cancelled = false;
-    const iterator = generatedStream[Symbol.asyncIterator]();
     let statusSent = false;
     let answerCharacters = 0;
     let firstTokenAt: number | null = null;
@@ -291,7 +304,8 @@ export async function POST(request: NextRequest) {
           return;
         }
         try {
-          const next = await iterator.next();
+          const next = firstChunk ?? await iterator.next();
+          firstChunk = null;
           if (cancelled) return;
 
           if (next.done) {
