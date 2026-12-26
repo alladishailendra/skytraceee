@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Aperture,
@@ -31,113 +31,56 @@ export default function AuthForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [signInMethod, setSignInMethod] = useState<"password" | "passkey">("password");
-  const emailInputRef = useRef<HTMLInputElement | null>(null);
-  const passkeyAbortRef = useRef<AbortController | null>(null);
-  const [passkeyPending, setPasskeyPending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    return () => {
-      passkeyAbortRef.current?.abort();
-    };
-  }, []);
-
-  function cancelPasskeySignIn() {
-    passkeyAbortRef.current?.abort();
-    passkeyAbortRef.current = null;
-    setPasskeyPending(false);
-    setLoading(false);
-    setMessage("");
-  }
 
   async function handlePasskeySignIn() {
     setError("");
     setMessage("");
 
     const requestedEmail = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestedEmail)) {
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(requestedEmail)) {
       setError("Enter the email address for the SKYTRACE account you want to open.");
-      emailInputRef.current?.focus();
       return;
     }
 
-    if (!window.isSecureContext || !("PublicKeyCredential" in window)) {
+    if (
+      !window.isSecureContext ||
+      !("PublicKeyCredential" in window) ||
+      !navigator.credentials?.get
+    ) {
       setError(
-        "Passkeys require a supported browser and a secure connection. Use HTTPS or localhost, or choose password sign-in."
+        "This browser context cannot use passkeys. Open SKYTRACE on localhost or an HTTPS domain in a supported browser."
       );
       return;
     }
 
     setLoading(true);
-    setPasskeyPending(false);
-
     try {
       const supabase = createClient();
 
-      // Prefer WebAuthn Conditional UI: the saved passkey is offered as an
-      // autofill choice in the email field instead of opening a separate picker.
-      const credentialApi = PublicKeyCredential as typeof PublicKeyCredential & {
-        isConditionalMediationAvailable?: () => Promise<boolean>;
-      };
-      const conditionalAvailable =
-        (await credentialApi.isConditionalMediationAvailable?.()) ?? false;
-
-      if (conditionalAvailable) {
-        const controller = new AbortController();
-        passkeyAbortRef.current = controller;
-        setPasskeyPending(true);
-        setMessage(
-          "Passkey autofill is active. Choose your SKYTRACE passkey from the email field, then approve with Touch ID."
-        );
-        emailInputRef.current?.focus();
-
-        const { data, error: passkeyError } =
-          await supabase.auth.signInWithPasskey({
-            options: {
-              mediation: "conditional",
-              signal: controller.signal,
-            },
-          });
-
-        passkeyAbortRef.current = null;
-        setPasskeyPending(false);
-
-        if (passkeyError) {
-          const code = "code" in passkeyError ? String(passkeyError.code) : "";
-          if (code === "ERROR_CEREMONY_ABORTED") return;
-          if (code === "passkey_disabled") {
-            throw new Error(
-              "Passkey sign-in is not enabled for this SKYTRACE Supabase project. Check Authentication → Passkeys in the Supabase Dashboard."
-            );
-          }
-          if (code === "webauthn_credential_not_found") {
-            throw new Error(
-              "No SKYTRACE passkey was found. Sign in with your password once, then register this device under Settings → Security."
-            );
-          }
-          throw passkeyError;
-        }
-
-        await completePasskeySignIn(supabase, data, requestedEmail);
-        return;
-      }
-
-      // Older browsers fall back to Supabase's standard WebAuthn account picker.
+      // This is the explicit WebAuthn ceremony. It asks the browser to present
+      // the platform authenticator (Touch ID on a supported Mac) or passkey picker.
       const { data, error: passkeyError } =
         await supabase.auth.signInWithPasskey();
 
       if (passkeyError) {
-        const code = "code" in passkeyError ? String(passkeyError.code) : "";
+        const code =
+          "code" in passkeyError ? String(passkeyError.code) : "";
         if (code === "passkey_disabled") {
           throw new Error(
-            "Passkey sign-in is not enabled for this SKYTRACE Supabase project. Check Authentication → Passkeys in the Supabase Dashboard."
+            "Passkey authentication is disabled in Supabase. Check Authentication → Passkeys in the Supabase Dashboard."
           );
         }
         if (code === "webauthn_credential_not_found") {
           throw new Error(
-            "No SKYTRACE passkey was found. Sign in with your password once, then register this device under Settings → Security."
+            "This account has no registered SKYTRACE passkey yet. Sign in with your password, then register this Mac under Settings → Security."
+          );
+        }
+        if (code === "email_not_confirmed") {
+          throw new Error(
+            "Confirm your SKYTRACE email address before using passkey sign-in."
           );
         }
         throw passkeyError;
@@ -154,19 +97,29 @@ export default function AuthForm() {
           ? String(err.code)
           : "";
 
-      if (
-        errorName !== "AbortError" &&
-        errorCode !== "ERROR_CEREMONY_ABORTED"
-      ) {
+      if (errorName === "NotAllowedError") {
         setError(
-          err instanceof Error
-            ? err.message
-            : "Passkey sign-in could not be completed. Try password sign-in."
+          "The browser or macOS cancelled the passkey request. Confirm Touch ID is set up on this Mac, then try again. If no passkey exists yet, register it first in Settings → Security."
         );
+      } else if (errorName === "SecurityError") {
+        setError(
+          "The browser rejected the passkey domain. Check that Supabase RP ID and RP Origins exactly match the domain and origin used to open SKYTRACE."
+        );
+      } else if (
+        errorName === "AbortError" ||
+        errorCode === "ERROR_CEREMONY_ABORTED"
+      ) {
+        setError("The passkey request was cancelled. You can try again.");
+      } else if (err instanceof Error) {
+        setError(
+          errorCode
+            ? `${err.message} (code: ${errorCode})`
+            : err.message
+        );
+      } else {
+        setError("Passkey sign-in could not be completed. Try password sign-in.");
       }
     } finally {
-      passkeyAbortRef.current = null;
-      setPasskeyPending(false);
       setLoading(false);
     }
   }
@@ -407,7 +360,7 @@ export default function AuthForm() {
               </div>
               {signInMethod === "passkey" && (
                 <p className="mt-2 text-[11px] leading-5 text-slate-500">
-                  Enter your account email and continue. Where supported, your browser offers the saved SKYTRACE passkey inside the email field. Select it and approve with Touch ID. Older browsers may show the standard passkey picker.
+                  Enter your account email and continue. Your browser will open its passkey prompt. Select the SKYTRACE credential and approve with Touch ID. Register this Mac once in Settings → Security before using passwordless sign-in.
                 </p>
               )}
             </div>
@@ -461,17 +414,12 @@ export default function AuthForm() {
   
                   <input
                     id="email"
-                    ref={emailInputRef}
                     name="username"
                     type="email"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     placeholder="you@example.com"
-                    autoComplete={
-                      mode === "login" && signInMethod === "passkey"
-                        ? "username webauthn"
-                        : "username"
-                    }
+                    autoComplete="username"
                     required
                     className="w-full rounded-lg border border-[var(--border)] bg-black/20 py-3 pl-11 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#4b91a5]"
                   />
@@ -551,22 +499,16 @@ export default function AuthForm() {
             {mode === "login" && signInMethod === "passkey" ? (
               <button
                 type="button"
-                onClick={passkeyPending ? cancelPasskeySignIn : handlePasskeySignIn}
-                disabled={loading && !passkeyPending}
+                onClick={handlePasskeySignIn}
+                disabled={loading}
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1c5368] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#246b82] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loading && !passkeyPending ? (
+                {loading ? (
                   <Loader2 size={17} className="animate-spin" />
-                ) : passkeyPending ? (
-                  <EyeOff size={17} />
                 ) : (
                   <Fingerprint size={18} />
                 )}
-                {passkeyPending
-                  ? "Cancel passkey request"
-                  : loading
-                    ? "Preparing passkey..."
-                    : "Continue with Touch ID / passkey"}
+                {loading ? "Waiting for Touch ID / passkey..." : "Continue with Touch ID / passkey"}
               </button>
             ) : (
               <button
