@@ -12,6 +12,7 @@ sys.path.insert(0, str(NEBULA_ROOT))
 
 from knowledge.ingest_jsonl import chunks_from_text, validate_document  # noqa: E402
 from training import prepare_dataset  # noqa: E402
+from training import prepare_corpus  # noqa: E402
 
 
 class KnowledgeIngestionTests(unittest.TestCase):
@@ -44,6 +45,40 @@ class KnowledgeIngestionTests(unittest.TestCase):
 
 
 class TrainingDatasetTests(unittest.TestCase):
+    def test_prepare_corpus_deduplicates_and_splits(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "raw-corpus.jsonl"
+            output = root / "prepared-corpus"
+            records = []
+            for index in range(22):
+                records.append({
+                    "source_uri": f"https://example.org/document/{index}",
+                    "license_name": "CC BY 4.0",
+                    "rights_basis": "The source publisher explicitly grants CC BY 4.0.",
+                    "text": (f"Scientific passage {index} about stellar physics and telescope calibration. " * 8),
+                })
+            records.append(dict(records[0]))
+            source.write_text(
+                "\n".join(json.dumps(record) for record in records) + "\n",
+                encoding="utf-8",
+            )
+
+            with patch.object(sys, "argv", [
+                "prepare_corpus.py",
+                "--input", str(source),
+                "--output-dir", str(output),
+                "--seed", "19",
+            ]):
+                result = prepare_corpus.main()
+
+            self.assertEqual(result, 0)
+            manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["unique_documents"], 22)
+            self.assertEqual(manifest["duplicates_removed"], 1)
+            self.assertTrue((output / "train.jsonl").is_file())
+            self.assertTrue((output / "eval.jsonl").is_file())
+
     def test_prepare_dataset_deduplicates_and_splits(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
