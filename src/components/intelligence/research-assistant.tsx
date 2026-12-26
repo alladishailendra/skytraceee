@@ -114,7 +114,7 @@ export function ResearchAssistant() {
     configured: boolean;
     connected: boolean;
     model?: string;
-  }>({ configured: false, connected: false });
+  }>({ configured: false, connected: false, checked: false });
   const [literatureOpen, setLiteratureOpen] = useState(false);
   const [paperQuery, setPaperQuery] = useState("");
   const [paperSort, setPaperSort] = useState<"relevance" | "submittedDate">("relevance");
@@ -152,11 +152,12 @@ export function ResearchAssistant() {
           setNebulaStatus({
             configured: Boolean(status.configured),
             connected: Boolean(status.connected),
+            checked: true,
             model: status.model,
           });
         }
       } catch {
-        if (active) setNebulaStatus((current) => ({ ...current, connected: false }));
+        if (active) setNebulaStatus((current) => ({ ...current, connected: false, checked: true }));
       }
     };
     void refreshNebulaStatus();
@@ -435,7 +436,7 @@ export function ResearchAssistant() {
             >
               <Sparkles size={14} />
               <span>NEBULA</span>
-              <small>{nebulaStatus.connected ? "LOCAL · READY" : nebulaStatus.configured ? "LOCAL · OFFLINE" : "LOCAL · SETUP"}</small>
+              <small>{!nebulaStatus.checked ? "LOCAL · CHECKING" : nebulaStatus.connected ? "LOCAL · READY" : nebulaStatus.configured ? "LOCAL · OFFLINE" : "LOCAL · SETUP"}</small>
             </button>
             <button
               type="button"
@@ -454,6 +455,17 @@ export function ResearchAssistant() {
         </div>
       </header>
 
+      {engine === "nebula" && nebulaStatus.checked && !nebulaStatus.connected && (
+        <div className="st-chat-engine-notice">
+          <div className="st-chat-engine-notice__mark"><Sparkles size={16} /></div>
+          <div>
+            <strong>NEBULA is being connected to this workspace</strong>
+            <p>The local model server is not online yet. No Gemini API call will be made in NEBULA mode. Select Gemini 3 for an optional online session, or start the private NEBULA inference server.</p>
+          </div>
+          <button type="button" onClick={() => setEngine("gemini")}>Use Gemini 3</button>
+        </div>
+      )}
+
       <div className="st-chat-main">
         <div className="st-chat-transcript" ref={transcriptRef} aria-live="polite">
           {messages.length === 0 ? (
@@ -462,7 +474,7 @@ export function ResearchAssistant() {
               <p className="st-chat-eyebrow">ASTRONOMY · PHYSICS · RESEARCH</p>
               <h2>What are we<br /><em>investigating today?</em></h2>
               <p className="st-chat-welcome__description">
-                Ask a question, work through a difficult concept, design an observation or develop a research method. Detailed answers are the default; turn on Think for deeper multi-step analysis.
+                Your space-science research partner. Ask, investigate, calculate and explore. NEBULA is the local-first engine; select Gemini 3 only when you want the optional online research engine.
               </p>
               <div className="st-chat-prompts">
                 {prompts.map((item) => {
@@ -498,6 +510,9 @@ export function ResearchAssistant() {
                   <div className="st-chat-message__body">
                     <div className="st-chat-message__meta">
                       <strong>{message.role === "assistant" ? "SKYTRACE" : "YOU"}</strong>
+                      {message.role === "assistant" && message.engine === "nebula" && message.knowledgeCount !== undefined && (
+                        <span className="st-chat-tag">{message.knowledgeCount} LOCAL SOURCES</span>
+                      )}
                       {message.role === "assistant" && message.think && <span className="st-chat-tag st-chat-tag--think">THINK · HIGH</span>}
                       {message.role === "assistant" && message.fallbackUsed && <span className="st-chat-tag st-chat-tag--fallback">BACKUP MODEL</span>}
                       {message.role === "assistant" && message.content && <button type="button" onClick={() => void copyAnswer(message)} className="st-chat-copy">{copiedMessageId === message.id ? <Check size={13} /> : <span>Copy</span>}{copiedMessageId === message.id ? "Copied" : ""}</button>}
