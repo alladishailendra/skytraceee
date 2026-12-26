@@ -33,6 +33,9 @@ type Message = {
   sources?: AssistantSource[];
   think?: boolean;
   truncated?: boolean;
+  fallbackUsed?: boolean;
+  searchUnavailable?: boolean;
+  model?: string;
 };
 
 type LiteraturePaper = {
@@ -188,6 +191,10 @@ export function ResearchAssistant() {
           error?: string;
           sources?: AssistantSource[];
           finishReason?: string | null;
+          fallbackUsed?: boolean;
+          webSearchRequested?: boolean;
+          webSearchAvailable?: boolean;
+          model?: string;
         };
         try {
           event = JSON.parse(line) as typeof event;
@@ -206,6 +213,17 @@ export function ResearchAssistant() {
           const sources = event.sources.filter(validSource);
           setMessages((current) => current.map((message) =>
             message.id === assistantId ? { ...message, sources } : message
+          ));
+        } else if (event.type === "status") {
+          setMessages((current) => current.map((message) =>
+            message.id === assistantId
+              ? {
+                  ...message,
+                  fallbackUsed: Boolean(event.fallbackUsed),
+                  searchUnavailable: Boolean(event.webSearchRequested && !event.webSearchAvailable),
+                  model: event.model,
+                }
+              : message
           ));
         } else if (event.type === "error") {
           streamError = event.error || "The AI response stream failed.";
@@ -234,10 +252,15 @@ export function ResearchAssistant() {
         throw new Error("The connection ended before SKYTRACE AI completed its answer. Please retry.");
       }
     } catch (cause) {
+      // Keep the failed question in the composer so a demo operator can retry
+      // without retyping it or losing the research prompt.
       setMessages((current) => current.filter((message) =>
-        message.id !== assistantId || message.content.trim().length > 0
+        message.id !== assistantId && message.id !== userMessage.id
       ));
-      setError(cause instanceof Error ? cause.message : "An unexpected error occurred.");
+      setInput(question);
+      setError(cause instanceof Error
+        ? cause.message
+        : "The research service could not complete this answer. Your question is ready to retry.");
     } finally {
       setSending(false);
       textareaRef.current?.focus();
@@ -411,12 +434,25 @@ export function ResearchAssistant() {
                     <div className="st-chat-message__meta">
                       <strong>{message.role === "assistant" ? "SKYTRACE" : "YOU"}</strong>
                       {message.role === "assistant" && message.think && <span className="st-chat-tag st-chat-tag--think">THINK · HIGH</span>}
+                      {message.role === "assistant" && message.fallbackUsed && <span className="st-chat-tag st-chat-tag--fallback">BACKUP MODEL</span>}
                       {message.role === "assistant" && message.content && <button type="button" onClick={() => void copyAnswer(message)} className="st-chat-copy">{copiedMessageId === message.id ? <Check size={13} /> : <span>Copy</span>}{copiedMessageId === message.id ? "Copied" : ""}</button>}
                     </div>
                     {message.role === "user" ? (
                       <div className="st-chat-user-text">{message.content}</div>
                     ) : message.content ? (
-                      <AssistantMarkdown content={message.content} />
+                      <>
+                        <AssistantMarkdown content={message.content} />
+                        {message.fallbackUsed && (
+                          <p className="st-chat-fallback-note">
+                            The primary AI model was busy, so SKYTRACE completed this answer with its backup model.
+                          </p>
+                        )}
+                        {message.searchUnavailable && (
+                          <p className="st-chat-fallback-note">
+                            Live web search was unavailable for this response. This answer is not web-grounded; verify important claims against primary sources.
+                          </p>
+                        )}
+                      </>
                     ) : (
                       <div className="st-chat-live-status"><LoaderCircle size={15} className="st-chat-spinner" /> {message.think ? "Thinking through the research problem…" : "Preparing a research answer…"}</div>
                     )}
@@ -450,7 +486,20 @@ export function ResearchAssistant() {
 
         {error && (
           <div className="st-chat-error" role="alert">
-            <CircleHelp size={15} /> <span>{error}</span>
+            <CircleHelp size={15} />
+            <span>{error}</span>
+            {input.trim() && (
+              <button
+                type="button"
+                className="st-chat-error__retry"
+                onClick={() => {
+                  setError("");
+                  textareaRef.current?.form?.requestSubmit();
+                }}
+              >
+                Try again
+              </button>
+            )}
             <button type="button" onClick={() => setError("")} aria-label="Dismiss error"><X size={14} /></button>
           </div>
         )}
