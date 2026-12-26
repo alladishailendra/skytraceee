@@ -39,6 +39,12 @@ export default function AuthForm() {
     setError("");
     setMessage("");
 
+    const requestedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestedEmail)) {
+      setError("Enter the email address for the SKYTRACE account you want to open.");
+      return;
+    }
+
     if (!window.isSecureContext || !("PublicKeyCredential" in window)) {
       setError(
         "Passkeys require a supported browser and a secure connection. Use HTTPS or localhost, or choose password sign-in."
@@ -61,14 +67,27 @@ export default function AuthForm() {
         }
         if (code === "webauthn_credential_not_found") {
           throw new Error(
-            "No SKYTRACE passkey is registered on this device yet. Sign in with your password once, then register this device under Settings → Security."
+            "No SKYTRACE passkey was found. Sign in with your password once, then register this device under Settings → Security."
           );
         }
         throw passkeyError;
       }
 
-      if (!data.session) {
-        throw new Error("The passkey was verified, but no sign-in session was returned.");
+      const authenticatedEmail = data.user?.email?.trim().toLowerCase();
+      if (!data.session || !authenticatedEmail) {
+        throw new Error("The passkey was verified, but no complete sign-in session was returned.");
+      }
+
+      // Supabase passkeys use discoverable credentials: the authenticator selects
+      // the account. Enforce the email entered in SKYTRACE before granting access.
+      if (authenticatedEmail !== requestedEmail) {
+        await supabase.auth.signOut({ scope: "local" });
+        sessionStorage.removeItem(SKYTRACE_TAB_SESSION);
+        throw new Error(
+          "That passkey belongs to a different email address. Choose the passkey registered for " +
+            requestedEmail +
+            " and try again."
+        );
       }
 
       sessionStorage.setItem(SKYTRACE_TAB_SESSION, "true");
@@ -292,7 +311,7 @@ export default function AuthForm() {
               </div>
               {signInMethod === "passkey" && (
                 <p className="mt-2 text-[11px] leading-5 text-slate-500">
-                  Use Touch ID, Windows Hello, your device PIN, or a saved passkey. You must register a passkey in Security settings first.
+                  Enter your account email below, then continue. Your authenticator will ask you to choose a matching passkey and approve with Touch ID, Windows Hello, a device PIN, or another saved passkey. SKYTRACE checks the authenticated account against the email you entered before opening your workspace.
                 </p>
               )}
             </div>
@@ -327,7 +346,7 @@ export default function AuthForm() {
               </div>
             )}
 
-            {(mode === "signup" || signInMethod === "password") && (
+            {(mode === "signup" || mode === "login") && (
               <>
               {/* Email */}
               <div>
@@ -351,7 +370,11 @@ export default function AuthForm() {
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     placeholder="you@example.com"
-                    autoComplete="username"
+                    autoComplete={
+                      mode === "login" && signInMethod === "passkey"
+                        ? "username webauthn"
+                        : "username"
+                    }
                     required
                     className="w-full rounded-lg border border-[var(--border)] bg-black/20 py-3 pl-11 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#4b91a5]"
                   />
@@ -436,7 +459,7 @@ export default function AuthForm() {
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1c5368] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#246b82] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? <Loader2 size={17} className="animate-spin" /> : <Fingerprint size={18} />}
-                {loading ? "Waiting for your device..." : "Continue with fingerprint / passkey"}
+                {loading ? "Waiting for your device..." : "Continue with Touch ID / passkey"}
               </button>
             ) : (
               <button
