@@ -1,0 +1,30 @@
+services:
+  nebula-inference:
+    image: vllm/vllm-openai:latest
+    container_name: skytrace-nebula
+    gpus: all
+    ipc: host
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - \${NEBULA_MODEL_DIR:?Set NEBULA_MODEL_DIR to a trained model directory}:/model:ro
+      - \${HF_HOME:-~/.cache/huggingface}:/root/.cache/huggingface
+    command:
+      - --model
+      - /model
+      - --served-model-name
+      - \${NEBULA_MODEL_NAME:-nebula-space}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --max-model-len
+      - \${NEBULA_MAX_MODEL_LEN:-16384}
+      - --disable-log-requests
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 120s
