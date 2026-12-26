@@ -125,9 +125,21 @@ python nebula/training/train_sft.py \\
   --full-finetune
 \`\`\`
 
-Training an adapter produces learned adapter weights; it still needs the compatible base checkpoint when served. Full fine-tuning writes a complete model checkpoint. Neither mode is a from-scratch foundation pretraining run.
+By default, the training runner saves the adapter separately and merges it into a full `final/` checkpoint for serving. Full fine-tuning writes a complete model checkpoint directly. Neither mode is a from-scratch foundation pretraining run. The optional `--assistant-only-loss` flag should be used only when the selected tokenizer's chat template supports assistant-generation markers.
 
-## 6. Evaluate before release
+## 6. Run local smoke benchmarks
+
+Start the inference service, then copy the example cases and run:
+
+```bash
+python nebula/evaluation/run_benchmark.py \
+  --cases nebula/evaluation/cases.example.jsonl \
+  --output ./artifacts/nebula-smoke-results.json
+```
+
+The tool records full answers, latency, missing required phrases and forbidden phrases. These phrase checks are only mechanical smoke tests; they do not determine whether a scientific explanation is correct. Have subject-matter reviewers assess every answer before release.
+
+## 7. Evaluate before release
 
 Do not call a checkpoint NEBULA-ready until it passes a held-out evaluation suite covering:
 - factual astronomy and astrophysics;
