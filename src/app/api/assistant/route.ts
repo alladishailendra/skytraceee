@@ -374,7 +374,7 @@ export async function POST(request: NextRequest) {
           "Source: " + uri,
           "Source type: " + (row.source_type || "unspecified"),
           "Declared licence: " + (row.license_name || "not supplied"),
-          typeof row.content === "string" ? row.content.slice(0, 6000) : "",
+          typeof row.content === "string" ? row.content.slice(0, 1600) : "",
         ].filter(Boolean).join("\n");
       });
 
