@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Aperture,
@@ -31,17 +31,35 @@ export default function AuthForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [signInMethod, setSignInMethod] = useState<"password" | "passkey">("password");
+  const emailInputRef = useRef<HTMLInputElement | null>(null);
+  const passkeyAbortRef = useRef<AbortController | null>(null);
+  const [passkeyPending, setPasskeyPending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    return () => {
+      passkeyAbortRef.current?.abort();
+    };
+  }, []);
+
+  function cancelPasskeySignIn() {
+    passkeyAbortRef.current?.abort();
+    passkeyAbortRef.current = null;
+    setPasskeyPending(false);
+    setLoading(false);
+    setMessage("");
+  }
 
   async function handlePasskeySignIn() {
     setError("");
     setMessage("");
 
     const requestedEmail = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestedEmail)) {
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(requestedEmail)) {
       setError("Enter the email address for the SKYTRACE account you want to open.");
+      emailInputRef.current?.focus();
       return;
     }
 
@@ -53,16 +71,68 @@ export default function AuthForm() {
     }
 
     setLoading(true);
+    setPasskeyPending(false);
 
     try {
       const supabase = createClient();
-      const { data, error: passkeyError } = await supabase.auth.signInWithPasskey();
+
+      // Prefer WebAuthn Conditional UI: the saved passkey is offered as an
+      // autofill choice in the email field instead of opening a separate picker.
+      const credentialApi = PublicKeyCredential as typeof PublicKeyCredential & {
+        isConditionalMediationAvailable?: () => Promise<boolean>;
+      };
+      const conditionalAvailable =
+        (await credentialApi.isConditionalMediationAvailable?.()) ?? false;
+
+      if (conditionalAvailable) {
+        const controller = new AbortController();
+        passkeyAbortRef.current = controller;
+        setPasskeyPending(true);
+        setMessage(
+          "Passkey autofill is active. Choose your SKYTRACE passkey from the email field, then approve with Touch ID."
+        );
+        emailInputRef.current?.focus();
+
+        const { data, error: passkeyError } =
+          await supabase.auth.signInWithPasskey({
+            options: {
+              mediation: "conditional",
+              signal: controller.signal,
+            },
+          });
+
+        passkeyAbortRef.current = null;
+        setPasskeyPending(false);
+
+        if (passkeyError) {
+          const code = "code" in passkeyError ? String(passkeyError.code) : "";
+          if (code === "ERROR_CEREMONY_ABORTED") return;
+          if (code === "passkey_disabled") {
+            throw new Error(
+              "Passkey sign-in is not enabled for this SKYTRACE Supabase project. Check Authentication → Passkeys in the Supabase Dashboard."
+            );
+          }
+          if (code === "webauthn_credential_not_found") {
+            throw new Error(
+              "No SKYTRACE passkey was found. Sign in with your password once, then register this device under Settings → Security."
+            );
+          }
+          throw passkeyError;
+        }
+
+        await completePasskeySignIn(supabase, data, requestedEmail);
+        return;
+      }
+
+      // Older browsers fall back to Supabase's standard WebAuthn account picker.
+      const { data, error: passkeyError } =
+        await supabase.auth.signInWithPasskey();
 
       if (passkeyError) {
         const code = "code" in passkeyError ? String(passkeyError.code) : "";
         if (code === "passkey_disabled") {
           throw new Error(
-            "Passkey sign-in is not enabled for this SKYTRACE Supabase project yet. Enable it under Authentication → Passkeys in the Supabase Dashboard."
+            "Passkey sign-in is not enabled for this SKYTRACE Supabase project. Check Authentication → Passkeys in the Supabase Dashboard."
           );
         }
         if (code === "webauthn_credential_not_found") {
@@ -73,35 +143,61 @@ export default function AuthForm() {
         throw passkeyError;
       }
 
-      const authenticatedEmail = data.user?.email?.trim().toLowerCase();
-      if (!data.session || !authenticatedEmail) {
-        throw new Error("The passkey was verified, but no complete sign-in session was returned.");
-      }
+      await completePasskeySignIn(supabase, data, requestedEmail);
+    } catch (err) {
+      const errorName =
+        typeof err === "object" && err !== null && "name" in err
+          ? String(err.name)
+          : "";
+      const errorCode =
+        typeof err === "object" && err !== null && "code" in err
+          ? String(err.code)
+          : "";
 
-      // Supabase passkeys use discoverable credentials: the authenticator selects
-      // the account. Enforce the email entered in SKYTRACE before granting access.
-      if (authenticatedEmail !== requestedEmail) {
-        await supabase.auth.signOut({ scope: "local" });
-        sessionStorage.removeItem(SKYTRACE_TAB_SESSION);
-        throw new Error(
-          "That passkey belongs to a different email address. Choose the passkey registered for " +
-            requestedEmail +
-            " and try again."
+      if (
+        errorName !== "AbortError" &&
+        errorCode !== "ERROR_CEREMONY_ABORTED"
+      ) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Passkey sign-in could not be completed. Try password sign-in."
         );
       }
-
-      sessionStorage.setItem(SKYTRACE_TAB_SESSION, "true");
-      router.replace(nextPath);
-      router.refresh();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Passkey sign-in could not be completed. Try password sign-in."
-      );
     } finally {
+      passkeyAbortRef.current = null;
+      setPasskeyPending(false);
       setLoading(false);
     }
+  }
+
+  async function completePasskeySignIn(
+    supabase: ReturnType<typeof createClient>,
+    data: Awaited<ReturnType<ReturnType<typeof createClient>["auth"]["signInWithPasskey"]>>["data"],
+    requestedEmail: string
+  ) {
+    const authenticatedEmail = data.user?.email?.trim().toLowerCase();
+    if (!data.session || !authenticatedEmail) {
+      throw new Error(
+        "The passkey was verified, but no complete sign-in session was returned."
+      );
+    }
+
+    // Supabase passkeys are discoverable. Confirm the account returned by the
+    // authenticator matches the email typed in SKYTRACE before granting access.
+    if (authenticatedEmail !== requestedEmail) {
+      await supabase.auth.signOut({ scope: "local" });
+      sessionStorage.removeItem(SKYTRACE_TAB_SESSION);
+      throw new Error(
+        "The selected passkey belongs to a different email address. Choose the passkey registered for " +
+          requestedEmail +
+          " and try again."
+      );
+    }
+
+    sessionStorage.setItem(SKYTRACE_TAB_SESSION, "true");
+    router.replace(nextPath);
+    router.refresh();
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -311,7 +407,7 @@ export default function AuthForm() {
               </div>
               {signInMethod === "passkey" && (
                 <p className="mt-2 text-[11px] leading-5 text-slate-500">
-                  Enter your account email below, then continue. Your authenticator will ask you to choose a matching passkey and approve with Touch ID, Windows Hello, a device PIN, or another saved passkey. SKYTRACE checks the authenticated account against the email you entered before opening your workspace.
+                  Enter your account email and continue. Where supported, your browser offers the saved SKYTRACE passkey inside the email field. Select it and approve with Touch ID. Older browsers may show the standard passkey picker.
                 </p>
               )}
             </div>
@@ -365,6 +461,7 @@ export default function AuthForm() {
   
                   <input
                     id="email"
+                    ref={emailInputRef}
                     name="username"
                     type="email"
                     value={email}
@@ -454,12 +551,22 @@ export default function AuthForm() {
             {mode === "login" && signInMethod === "passkey" ? (
               <button
                 type="button"
-                onClick={handlePasskeySignIn}
-                disabled={loading}
+                onClick={passkeyPending ? cancelPasskeySignIn : handlePasskeySignIn}
+                disabled={loading && !passkeyPending}
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1c5368] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#246b82] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loading ? <Loader2 size={17} className="animate-spin" /> : <Fingerprint size={18} />}
-                {loading ? "Waiting for your device..." : "Continue with Touch ID / passkey"}
+                {loading && !passkeyPending ? (
+                  <Loader2 size={17} className="animate-spin" />
+                ) : passkeyPending ? (
+                  <EyeOff size={17} />
+                ) : (
+                  <Fingerprint size={18} />
+                )}
+                {passkeyPending
+                  ? "Cancel passkey request"
+                  : loading
+                    ? "Preparing passkey..."
+                    : "Continue with Touch ID / passkey"}
               </button>
             ) : (
               <button
