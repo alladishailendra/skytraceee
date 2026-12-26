@@ -113,6 +113,7 @@ export function ResearchAssistant() {
   const [nebulaStatus, setNebulaStatus] = useState<{
     configured: boolean;
     connected: boolean;
+    checked: boolean;
     model?: string;
   }>({ configured: false, connected: false, checked: false });
   const [literatureOpen, setLiteratureOpen] = useState(false);
@@ -237,6 +238,8 @@ export function ResearchAssistant() {
           webSearchRequested?: boolean;
           webSearchAvailable?: boolean;
           model?: string;
+          engine?: "nebula" | "gemini";
+          knowledgeCount?: number;
         };
         try {
           event = JSON.parse(line) as typeof event;
