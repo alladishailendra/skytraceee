@@ -35,6 +35,14 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: NEBULA data pipeline tests
+        run: python -m unittest discover -s nebula/tests -v
+
       - name: Install dependencies
         run: npm ci
 
