@@ -149,7 +149,6 @@ function createNebulaStream(
   sources: NebulaSource[],
   requestId: string
 ) {
-  const encoder = new TextEncoder();
   let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   let cancelled = false;
 
@@ -579,6 +578,7 @@ export async function POST(request: NextRequest) {
           statusSent = true;
           controller.enqueue(encodeEvent({
             type: "status",
+            engine: "gemini",
             model: activeModel,
             fallbackUsed: usedFallback,
             webSearchRequested: webSearch,
