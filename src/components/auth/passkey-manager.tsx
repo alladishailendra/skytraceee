@@ -157,17 +157,8 @@ export default function PasskeyManager() {
     }, 90000);
 
     try {
-      const { data: userData, error: userError } = await supabase.auth.getUser();
-      if (userError) throw userError;
-      if (!userData.user) {
-        throw new Error("Your SKYTRACE session has expired. Sign in again.");
-      }
-      if (!userData.user.email_confirmed_at) {
-        throw new Error(
-          "Confirm your SKYTRACE email address before registering a passkey."
-        );
-      }
-
+      // Start the WebAuthn ceremony directly from this user click. Avoid an
+      // additional awaited preflight request before the browser authenticator prompt.
       const { data, error: registerError } =
         await supabase.auth.registerPasskey({
           options: { signal: controller.signal },
