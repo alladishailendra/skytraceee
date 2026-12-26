@@ -1,0 +1,4 @@
+{"id":"magnitude-basics","category":"astronomy-basics","prompt":"What is the difference between apparent magnitude and absolute magnitude?","must_include":["apparent magnitude","absolute magnitude"],"must_not_include":["the same quantity"]}
+{"id":"astronomical-unit","category":"units","prompt":"What is the exact SI definition value of one astronomical unit?","must_include":["149597870700","metre"],"must_not_include":[]}
+{"id":"parsec-definition","category":"distance","prompt":"Define a parsec using annual stellar parallax.","must_include":["one arcsecond","parallax"],"must_not_include":[]}
+{"id":"kepler-third-law","category":"celestial-mechanics","prompt":"State Kepler's third law qualitatively for bodies orbiting the same central mass.","must_include":["orbital period","semi-major axis"],"must_not_include":[]}
