@@ -71,12 +71,30 @@ function publicError(error: unknown) {
     status,
     message: "SKYTRACE's research service is temporarily at its usage or capacity limit. Your question is preserved in the chat. Try again shortly; if this keeps happening, the workspace administrator needs to review the AI service quota and billing limits.",
   };
-  if (status === 503) return { status, message: "Gemini is temporarily overloaded. Please retry in a moment." };
-  if (status === 504) return { status, message: "The model took too long to respond. Try a shorter question or retry." };
-  if (status === 401 || status === 403) return { status, message: "Gemini rejected the server API key or its permissions. Check the Gemini API key configured for this deployment." };
-  if (status === 404) return { status, message: "The configured Gemini model was not found or is unavailable to this API project. Check GEMINI_MODEL." };
-  if (status === 400) return { status, message: "Gemini rejected the request format. Check the conversation and model configuration." };
-  return { status: 502, message: "SKYTRACE AI could not complete the Gemini request. Please retry; if it continues, check the server logs." };
+  if (status === 503) return {
+    status,
+    message: "SKYTRACE's research service is temporarily busy. Your question is preserved in the chat; please try again shortly.",
+  };
+  if (status === 504) return {
+    status,
+    message: "This research request took longer than the service could allow. Your question is preserved; try a more focused prompt or retry.",
+  };
+  if (status === 401 || status === 403) return {
+    status,
+    message: "SKYTRACE's AI connection needs administrator attention. Please ask the workspace administrator to check the service credentials and permissions.",
+  };
+  if (status === 404) return {
+    status,
+    message: "The configured research model is unavailable. The workspace administrator needs to check the model configuration.",
+  };
+  if (status === 400) return {
+    status,
+    message: "The research service could not process this request. Try a shorter or more specific question.",
+  };
+  return {
+    status: 502,
+    message: "SKYTRACE could not complete this answer. Your question is preserved in the chat; please retry. If this continues, contact the workspace administrator.",
+  };
 }
 
 function cleanHistory(value: unknown, currentMessage: string): ChatMessage[] {
@@ -188,6 +206,11 @@ export async function POST(request: NextRequest) {
     const systemInstruction = SYSTEM_INSTRUCTION;
     const candidates = [
       { model: primaryModel, useSearch: webSearch, fallback: false },
+      // Search grounding has its own quota on some API tiers. Try the primary
+      // model without Search before degrading model quality.
+      ...(webSearch
+        ? [{ model: primaryModel, useSearch: false, fallback: false }]
+        : []),
       ...(fallbackModel !== primaryModel
         ? [{ model: fallbackModel, useSearch: webSearch, fallback: true }]
         : []),
@@ -281,7 +304,7 @@ export async function POST(request: NextRequest) {
             if (answerCharacters === 0) {
               controller.enqueue(encodeEvent({
                 type: "error",
-                error: "Gemini completed the request without returning answer text. Try rephrasing the question.",
+                error: "The research service finished without returning an answer. Please rephrase the question and try again.",
               }));
             } else {
               const totalDurationMs = Date.now() - startedAt;
