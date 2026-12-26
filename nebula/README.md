@@ -94,7 +94,38 @@ python nebula/training/prepare_dataset.py \\
 
 This writes \`train.jsonl\`, \`eval.jsonl\` and a manifest with provenance counts. The tool refuses records without a declared licence and rights basis. A split is not a scientific quality check: review every source, remove poor answers, and ensure evaluation questions are not leaking into training.
 
-## 5. Adapt a foundation checkpoint
+## 5. Continue pretraining on astronomy text
+
+Prepare a JSONL file with one reviewed text record per line:
+
+\`\`\`json
+{"source_uri":"https://example.org/mission-manual","license_name":"CC BY 4.0","rights_basis":"The publisher explicitly applies CC BY 4.0 to this manual.","text":"A sufficiently long extracted scientific passage..."}
+\`\`\`
+
+Verify every source's actual licence and rights. Do not assume that every document on a government, university or archive website is automatically available for model training.
+
+Prepare and split the corpus:
+
+\`\`\`bash
+python nebula/training/prepare_corpus.py \\
+  --input ./approved-space-corpus.jsonl \\
+  --output-dir ./nebula-data/corpus
+\`\`\`
+
+Continue causal-language-model pretraining from an explicitly selected foundation checkpoint:
+
+\`\`\`bash
+python nebula/training/continue_pretraining.py \\
+  --model /models/approved-foundation-checkpoint \\
+  --data-dir ./nebula-data/corpus \\
+  --output-dir ./artifacts/nebula-continued-pretraining \\
+  --block-size 4096 \\
+  --bf16
+\`\`\`
+
+This updates the model on the scientific language and material in the corpus. It requires substantial GPU memory and compute for a large checkpoint. Use the resulting \`final/\` checkpoint as the base for instruction tuning.
+
+## 6. Supervised instruction tuning
 
 Use a checkpoint whose model licence allows your intended use and redistribution. Supply its identifier/path explicitly; there is no hard-coded model size in this project.
 
@@ -127,7 +158,7 @@ python nebula/training/train_sft.py \\
 
 By default, the training runner saves the adapter separately and merges it into a full `final/` checkpoint for serving. Full fine-tuning writes a complete model checkpoint directly. Neither mode is a from-scratch foundation pretraining run. The optional `--assistant-only-loss` flag should be used only when the selected tokenizer's chat template supports assistant-generation markers.
 
-## 6. Run local smoke benchmarks
+## 7. Run local smoke benchmarks
 
 Start the inference service, then copy the example cases and run:
 
@@ -139,7 +170,7 @@ python nebula/evaluation/run_benchmark.py \
 
 The tool records full answers, latency, missing required phrases and forbidden phrases. These phrase checks are only mechanical smoke tests; they do not determine whether a scientific explanation is correct. Have subject-matter reviewers assess every answer before release.
 
-## 7. Evaluate before release
+## 8. Evaluate before release
 
 Do not call a checkpoint NEBULA-ready until it passes a held-out evaluation suite covering:
 - factual astronomy and astrophysics;
