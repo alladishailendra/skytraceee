@@ -57,7 +57,7 @@ export default function AuthForm() {
     setMessage("");
 
     const requestedEmail = email.trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(requestedEmail)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestedEmail)) {
       setError("Enter the email address for the SKYTRACE account you want to open.");
       emailInputRef.current?.focus();
       return;
