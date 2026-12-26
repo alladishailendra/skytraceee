@@ -40,6 +40,8 @@ function errorDetails(error: unknown) {
 export default function PasskeyManager() {
   const [supabase] = useState(() => createClient());
   const abortRef = useRef<AbortController | null>(null);
+  const userCancelledRef = useRef(false);
+  const timedOutRef = useRef(false);
   const [passkeys, setPasskeys] = useState<PasskeyRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [registering, setRegistering] = useState(false);
@@ -116,6 +118,7 @@ export default function PasskeyManager() {
   }, [loadPasskeys]);
 
   function cancelRegistration() {
+    userCancelledRef.current = true;
     abortRef.current?.abort();
     abortRef.current = null;
     setStatus("");
@@ -146,7 +149,12 @@ export default function PasskeyManager() {
 
     const controller = new AbortController();
     abortRef.current = controller;
-    const timeout = window.setTimeout(() => controller.abort(), 90000);
+    userCancelledRef.current = false;
+    timedOutRef.current = false;
+    const timeout = window.setTimeout(() => {
+      timedOutRef.current = true;
+      controller.abort();
+    }, 90000);
 
     try {
       const { data: userData, error: userError } = await supabase.auth.getUser();
@@ -180,10 +188,14 @@ export default function PasskeyManager() {
     } catch (err) {
       const details = errorDetails(err);
 
-      if (controller.signal.aborted) {
+      if (timedOutRef.current) {
         setError(
           "No registration completed within 90 seconds. The browser did not finish the passkey ceremony. Check Touch ID setup and the RP ID/origin below, then retry."
         );
+      } else if (userCancelledRef.current) {
+        setError("Passkey registration was cancelled.");
+      } else if (controller.signal.aborted) {
+        setError("The browser aborted the passkey registration. Please retry.");
       } else if (details.code === "passkey_disabled") {
         setError(
           "Passkey authentication is disabled in Supabase. Enable Authentication → Passkeys and save the settings."
