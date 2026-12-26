@@ -176,8 +176,8 @@ export default function AuthForm() {
     data: Awaited<ReturnType<ReturnType<typeof createClient>["auth"]["signInWithPasskey"]>>["data"],
     requestedEmail: string
   ) {
-    const authenticatedEmail = data.user?.email?.trim().toLowerCase();
-    if (!data.session || !authenticatedEmail) {
+    const authenticatedEmail = data?.user?.email?.trim().toLowerCase();
+    if (!data?.session || !authenticatedEmail) {
       throw new Error(
         "The passkey was verified, but no complete sign-in session was returned."
       );
