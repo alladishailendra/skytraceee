@@ -39,12 +39,6 @@ export default function AuthForm() {
     setError("");
     setMessage("");
 
-    const requestedEmail = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestedEmail)) {
-      setError("Enter the email address for the SKYTRACE account you want to open.");
-      return;
-    }
-
     if (
       !window.isSecureContext ||
       !("PublicKeyCredential" in window) ||
@@ -86,7 +80,7 @@ export default function AuthForm() {
         throw passkeyError;
       }
 
-      await completePasskeySignIn(supabase, data, requestedEmail);
+      await completePasskeySignIn(supabase, data);
     } catch (err) {
       const errorName =
         typeof err === "object" && err !== null && "name" in err
@@ -125,26 +119,14 @@ export default function AuthForm() {
   }
 
   async function completePasskeySignIn(
-    supabase: ReturnType<typeof createClient>,
-    data: Awaited<ReturnType<ReturnType<typeof createClient>["auth"]["signInWithPasskey"]>>["data"],
-    requestedEmail: string
+    _supabase: ReturnType<typeof createClient>,
+    data: Awaited<ReturnType<ReturnType<typeof createClient>["auth"]["signInWithPasskey"]>>["data"]
   ) {
-    const authenticatedEmail = data?.user?.email?.trim().toLowerCase();
-    if (!data?.session || !authenticatedEmail) {
+    // Discoverable passkeys identify the account through the credential itself.
+    // No email input is needed: Supabase returns the user attached to that passkey.
+    if (!data?.session || !data?.user) {
       throw new Error(
         "The passkey was verified, but no complete sign-in session was returned."
-      );
-    }
-
-    // Supabase passkeys are discoverable. Confirm the account returned by the
-    // authenticator matches the email typed in SKYTRACE before granting access.
-    if (authenticatedEmail !== requestedEmail) {
-      await supabase.auth.signOut({ scope: "local" });
-      sessionStorage.removeItem(SKYTRACE_TAB_SESSION);
-      throw new Error(
-        "The selected passkey belongs to a different email address. Choose the passkey registered for " +
-          requestedEmail +
-          " and try again."
       );
     }
 
@@ -360,7 +342,7 @@ export default function AuthForm() {
               </div>
               {signInMethod === "passkey" && (
                 <p className="mt-2 text-[11px] leading-5 text-slate-500">
-                  Enter your account email and continue. Your browser will open its passkey prompt. Select the SKYTRACE credential and approve with Touch ID. Register this Mac once in Settings → Security before using passwordless sign-in.
+                  Continue with Touch ID. SKYTRACE will identify the account linked to the passkey on this device. Register this Mac once in Settings → Security before using passwordless sign-in.
                 </p>
               )}
             </div>
@@ -395,7 +377,7 @@ export default function AuthForm() {
               </div>
             )}
 
-            {(mode === "signup" || mode === "login") && (
+            {(mode === "signup" || (mode === "login" && signInMethod === "password")) && (
               <>
               {/* Email */}
               <div>
