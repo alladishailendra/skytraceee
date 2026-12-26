@@ -36,6 +36,8 @@ type Message = {
   fallbackUsed?: boolean;
   searchUnavailable?: boolean;
   model?: string;
+  engine?: "nebula" | "gemini";
+  knowledgeCount?: number;
 };
 
 type LiteraturePaper = {
@@ -106,7 +108,13 @@ export function ResearchAssistant() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [think, setThink] = useState(false);
+  const [engine, setEngine] = useState<"nebula" | "gemini">("nebula");
   const [webSearch, setWebSearch] = useState(true);
+  const [nebulaStatus, setNebulaStatus] = useState<{
+    configured: boolean;
+    connected: boolean;
+    model?: string;
+  }>({ configured: false, connected: false });
   const [literatureOpen, setLiteratureOpen] = useState(false);
   const [paperQuery, setPaperQuery] = useState("");
   const [paperSort, setPaperSort] = useState<"relevance" | "submittedDate">("relevance");
@@ -127,6 +135,38 @@ export function ResearchAssistant() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, sending]);
 
+  useEffect(() => {
+    let active = true;
+    const refreshNebulaStatus = async () => {
+      try {
+        const response = await fetch("/api/assistant/status", { cache: "no-store" });
+        if (!response.ok) return;
+        const status = await response.json() as {
+          configured?: boolean;
+          connected?: boolean;
+          model?: string;
+          engine?: "nebula" | "gemini";
+          knowledgeCount?: number;
+        };
+        if (active) {
+          setNebulaStatus({
+            configured: Boolean(status.configured),
+            connected: Boolean(status.connected),
+            model: status.model,
+          });
+        }
+      } catch {
+        if (active) setNebulaStatus((current) => ({ ...current, connected: false }));
+      }
+    };
+    void refreshNebulaStatus();
+    const timer = window.setInterval(refreshNebulaStatus, 30000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const question = input.trim();
@@ -146,7 +186,7 @@ export function ResearchAssistant() {
     setMessages((current) => [
       ...current,
       userMessage,
-      { id: assistantId, role: "assistant", content: "", think },
+      { id: assistantId, role: "assistant", content: "", think, engine },
     ]);
     setInput("");
     setError("");
@@ -166,6 +206,7 @@ export function ResearchAssistant() {
           context: context.trim(),
           think,
           webSearch,
+          engine,
         }),
       });
 
@@ -222,6 +263,8 @@ export function ResearchAssistant() {
                   fallbackUsed: Boolean(event.fallbackUsed),
                   searchUnavailable: Boolean(event.webSearchRequested && !event.webSearchAvailable),
                   model: event.model,
+                  engine: event.engine === "gemini" ? "gemini" : "nebula",
+                  knowledgeCount: typeof event.knowledgeCount === "number" ? event.knowledgeCount : undefined,
                 }
               : message
           ));
@@ -276,6 +319,7 @@ export function ResearchAssistant() {
     setAddedPaperIds([]);
     setError("");
     setThink(false);
+    setEngine("nebula");
     textareaRef.current?.focus();
   }
 
@@ -382,7 +426,28 @@ export function ResearchAssistant() {
           </div>
         </div>
         <div className="st-chat-header__actions">
-          <span className="st-chat-model">GEMINI RESEARCH ENGINE</span>
+          <div className="st-chat-engine-switch" role="group" aria-label="Choose research engine">
+            <button
+              type="button"
+              className={"st-chat-engine-option" + (engine === "nebula" ? " is-active" : "")}
+              onClick={() => setEngine("nebula")}
+              aria-pressed={engine === "nebula"}
+            >
+              <Sparkles size={14} />
+              <span>NEBULA</span>
+              <small>{nebulaStatus.connected ? "LOCAL · READY" : nebulaStatus.configured ? "LOCAL · OFFLINE" : "LOCAL · SETUP"}</small>
+            </button>
+            <button
+              type="button"
+              className={"st-chat-engine-option" + (engine === "gemini" ? " is-active" : "")}
+              onClick={() => setEngine("gemini")}
+              aria-pressed={engine === "gemini"}
+            >
+              <Globe2 size={14} />
+              <span>GEMINI 3</span>
+              <small>ONLINE</small>
+            </button>
+          </div>
           <button type="button" className="st-chat-new" onClick={startNewConversation} disabled={sending}>
             <Plus size={15} /> New chat
           </button>
@@ -517,17 +582,23 @@ export function ResearchAssistant() {
               <span>Think</span>
               <small>{think ? "HIGH" : "OFF"}</small>
             </button>
-            <button
-              type="button"
-              className={"st-chat-tool" + (webSearch ? " is-active" : "")}
-              onClick={() => setWebSearch((value) => !value)}
-              aria-pressed={webSearch}
-              title="Ground answers with Google Search and show the sources returned"
-            >
-              <Globe2 size={15} />
-              <span>Web search</span>
-              <small>{webSearch ? "ON" : "OFF"}</small>
-            </button>
+            {engine === "gemini" ? (
+              <button
+                type="button"
+                className={"st-chat-tool" + (webSearch ? " is-active" : "")}
+                onClick={() => setWebSearch((value) => !value)}
+                aria-pressed={webSearch}
+                title="Use Google Search grounding for this Gemini 3 conversation"
+              >
+                <Globe2 size={15} />
+                <span>Live web</span>
+                <small>{webSearch ? "ON" : "OFF"}</small>
+              </button>
+            ) : (
+              <span className="st-chat-local-note">
+                <Sparkles size={14} /> LOCAL MODEL · NO GEMINI API REQUIRED
+              </span>
+            )}
             <button
               type="button"
               className={"st-chat-tool" + (contextOpen ? " is-active" : "")}
@@ -660,7 +731,7 @@ export function ResearchAssistant() {
             disabled={sending}
           />
           <div className="st-chat-composer__footer">
-            <span>{think ? "HIGH REASONING" : "BALANCED REASONING"} <i /> {webSearch ? "WEB SOURCES ENABLED" : "WEB SEARCH OFF"}</span>
+            <span>{engine === "nebula" ? "NEBULA LOCAL" : "GEMINI 3 ONLINE"} <i /> {think ? "DEEP THINKING" : "BALANCED"}</span>
             <span>SHIFT + ENTER FOR NEW LINE</span>
             <button type="submit" disabled={!input.trim() || sending} aria-label="Send message">
               {sending ? <LoaderCircle size={17} className="st-chat-spinner" /> : <ArrowUp size={18} />}
