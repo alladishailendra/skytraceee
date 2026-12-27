@@ -120,7 +120,6 @@ python nebula/training/train_qwen38_27b_qlora.py \\
 """
 
     job = api.run_job(
-        name=args.name,
         image="pytorch/pytorch:2.6.0-cuda12.4-cudnn9-devel",
         command=["bash", "-lc", command],
         flavor=args.flavor,
