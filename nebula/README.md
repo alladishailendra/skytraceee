@@ -125,67 +125,64 @@ python nebula/training/continue_pretraining.py \\
 
 This updates the model on the scientific language and material in the corpus. It requires substantial GPU memory and compute for a large checkpoint. Use the resulting \`final/\` checkpoint as the base for instruction tuning.
 
-## 6. Train the first NEBULA model: Qwen3.8-27B
+## 6. First actual NEBULA training run: Qwen3.8-27B
 
-The first selected foundation checkpoint is \`Qwen/Qwen3.8-27B\`, a 27-billion-parameter vision-language model published under Apache 2.0. It is not a 3B/4B model. The first NEBULA run uses text-only supervised fine-tuning with 4-bit NF4 QLoRA; the trained adapter is saved separately and loaded on top of the 27B base checkpoint. The base weights remain frozen during this adapter run.
+The first selected foundation checkpoint is \`Qwen/Qwen3.8-27B\`, a 27-billion-parameter vision-language model published with an Apache-2.0 licence. This is not a 3B/4B model. Its architecture is in the Qwen3.5 family; the training command uses the model-aware \`qwen3_5\` type supported by ms-swift.
 
 Official model card: https://huggingface.co/Qwen/Qwen3.8-27B
 
-### Required dataset quality gate
+### Pilot corpus
 
-The Qwen3.8-27B training entry point refuses a normal production run unless the prepared manifest contains:
-- At least 1,000 reviewed training conversations.
-- At least 50 separate held-out evaluation conversations.
-- At least 10 distinct source URLs.
-- Explicit source URI, licence name and rights basis for every example.
+The cloud launcher builds a capped pilot corpus automatically; no manual dataset-repository upload is required.
 
-These are minimum guards, not proof of scientific quality. Have an astronomy/physics reviewer check the answers, calculations, units, citations, assumptions and source rights before upload. Keep the evaluation set separate; do not train on it.
+- Astronomy and physics: up to 3,000 examples sampled from \`stindardlogic/science-qa-sft-100k\`. Its Hub card declares Apache-2.0 and labels the dataset synthetic.
+- Astronomer feedback: when enabled, add only published AstroLLMs questions with at least one thumbs-up and no thumbs-down, keeping only the anonymous query and response text. Its Hub card declares MIT.
 
-Prepare the dataset:
+The resulting dataset is deduplicated, shuffled with a fixed seed and split into 95% training / 5% held-out evaluation. It records source URLs, declared licences and rights notes. The science set is synthetic; positive reactions are only a weak quality signal. This is a first pilot corpus, not expert-verified science. Review it before commercial or production use, and never claim that the resulting model is perfectly accurate.
 
-\`\`\`bash
-python nebula/training/prepare_dataset.py \\
-  --input ./raw-astronomy-instructions.jsonl \\
-  --output-dir ./nebula-data/processed
-\`\`\`
+Source dataset cards:
+- https://huggingface.co/datasets/stindardlogic/science-qa-sft-100k
+- https://huggingface.co/datasets/jhu-clsp/astro-llms-full-query-data
 
-Create a Hugging Face dataset repository and upload the three generated files:
+### Model training method
 
-\`\`\`bash
-hf auth login
-hf upload YOUR_ACCOUNT/skytrace-nebula-data \\
-  ./nebula-data/processed . --repo-type dataset
-\`\`\`
+The pilot uses ms-swift's Qwen3.8-aware SFT path with 4-bit BNB/NF4 quantization and LoRA. The 27B base model remains frozen; the run creates a trainable NEBULA adapter. The vision encoder and alignment layers are frozen because the pilot data is text-only. Image-understanding weights are retained from the base model but are not adapted in this first run.
 
-### GPU training
+The script enforces at least 1,000 training examples, 50 held-out examples and visible GPU memory of at least 80 GB. The cloud launcher defaults to one epoch, a maximum of 220 optimizer steps and a 96 GB NVIDIA RTX PRO 6000 GPU.
 
-The first recipe uses QLoRA, a 4-bit quantized frozen base model plus trainable low-rank adapters. It requires a CUDA-capable NVIDIA GPU; the script checks VRAM and the model's assistant-only chat-template markers before training. Use a 48 GB or larger GPU for the initial run. A 96 GB GPU gives more room for batch/context experiments.
+### Launch the cloud training job
 
-For a rented Hugging Face GPU job, install the launcher dependencies and authenticate in the private terminal:
+1. Install the Hugging Face client and authenticate in your own terminal. The access token stays on your machine; do not paste it into chat or add it to Git.
 
 \`\`\`bash
 python -m pip install -U huggingface_hub
 hf auth login
 \`\`\`
 
-Then submit the job. Replace both repository names with your actual Hugging Face account/repositories:
+2. Pull the latest SKYTRACE branch and run the budget-capped launcher:
+
+\`\`\`bash
+git pull --ff-only origin redesign/observatory-console
+python nebula/training/launch_qwen38_hf_job.py --budget-usd 11
+\`\`\`
+
+The launcher checks the live Hugging Face Jobs hardware price, calculates the maximum cost for the four-hour time cap, creates a private model repository under your Hugging Face account, builds the pilot dataset, trains the adapter and uploads the adapter plus a provenance report. It submits no paid job unless the declared budget covers the full time cap.
+
+At the currently published rate, the RTX PRO 6000 (96 GB) is USD 2.75/hour, so four hours is an **USD 11 compute cap** before any applicable tax or storage. Hugging Face Jobs require a positive compute-credit balance and are billed while the job is starting/running. The launcher prints the job ID and monitoring commands after successful submission. Recheck live rates and account credits before running.
+
+To use a different account repository or a different time cap:
 
 \`\`\`bash
 python nebula/training/launch_qwen38_hf_job.py \\
-  --dataset-repo YOUR_ACCOUNT/skytrace-nebula-data \\
   --output-model-repo YOUR_ACCOUNT/skytrace-nebula-qwen38-27b \\
   --flavor rtx-pro-6000 \\
   --max-hours 4 \\
   --budget-usd 11
 \`\`\`
 
-The launcher passes the token as an encrypted Hugging Face Job secret, downloads the prepared dataset, trains the adapter and uploads it to a private model repository. It does not put a token in source control. It refuses to submit if the declared budget is below the maximum time-cap estimate.
+### After a successful training run
 
-The launcher currently uses the Hugging Face listed RTX PRO 6000 rate of about USD 2.75 per hour. A four-hour cap has a maximum compute estimate of USD 11, before any applicable tax or storage. Re-check live hardware availability/pricing before submission. The GPU job is pay-as-you-go and requires a positive Hugging Face Jobs credit balance.
-
-### Run the resulting adapter
-
-Download the trained adapter repository onto a private Linux GPU inference host, then set:
+The private Hugging Face model repository contains the LoRA adapter under \`adapter/\` and a \`nebula-run.json\` record. Download that adapter onto a private Linux NVIDIA inference host. Set:
 
 \`\`\`dotenv
 NEBULA_API_BASE_URL=http://127.0.0.1:8000/v1
@@ -201,11 +198,11 @@ Start the adapter-enabled vLLM server:
 docker compose -f nebula/serve/compose.qwen38.yaml up -d
 \`\`\`
 
-The server exposes the adapter under the model name \`nebula-space\`, which is the model name used by the SKYTRACE API. The base model and adapter run locally on the GPU host; Gemini is not used in this path. Do not expose the inference port directly to the public internet.
+The server exposes the trained adapter under the model name \`nebula-space\`, used by the SKYTRACE API. The base model and adapter run on the private GPU host; Gemini is not used in this path. Do not expose the inference port directly to the public internet.
 
-### What this training run does and does not do
+### What this first run does and does not do
 
-This run produces a proprietary NEBULA adapter with learned weights on top of Qwen3.8-27B. It does not recreate all 27B base parameters from random initialization. A separate continued-pretraining stage on a very large, licensed scientific text corpus may be evaluated later. A trained checkpoint still requires held-out scientific testing; low training loss alone does not prove factual accuracy.
+A successful run will produce actual NEBULA adapter weights on top of Qwen3.8-27B. It does not train all 27B base parameters from random initialization, and it does not update the vision encoder. This pilot is a first specialization pass, not a production-grade scientific model. Use held-out tests, subject-matter review, source checks and regression benchmarks before promoting it into a client demo or production deployment.
 
 ## 7. Run local smoke benchmarks
 
