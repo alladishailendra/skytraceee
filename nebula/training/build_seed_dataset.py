@@ -47,10 +47,10 @@ def clean_text(value: Any) -> str:
     text = str(value).strip()
     text = re.sub(r"<@!?[A-Z0-9]+>", "", text)
     text = re.sub(r"<(https?://[^>|]+)\|([^>]+)>", r"\2 (\1)", text)
-    text = text.replace("\\r\\n", "\\n").replace("\\r", "\\n")
-    text = re.sub(r"[ \\t]+", " ", text)
-    text = re.sub(r" *\\n *", "\\n", text)
-    text = re.sub(r"\\n{3,}", "\\n\\n", text)
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r" *\n *", "\n", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 
 
