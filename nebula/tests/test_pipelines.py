@@ -14,6 +14,7 @@ sys.path.insert(0, str(NEBULA_ROOT))
 from knowledge.ingest_jsonl import chunks_from_text, validate_document  # noqa: E402
 from training import prepare_dataset  # noqa: E402
 from training import prepare_corpus  # noqa: E402
+from training import build_seed_dataset  # noqa: E402
 
 
 class KnowledgeIngestionTests(unittest.TestCase):
@@ -57,9 +58,13 @@ class KnowledgeIngestionTests(unittest.TestCase):
 
         trainer_source = entrypoints[0].read_text(encoding="utf-8")
         self.assertIn('Qwen/Qwen3.8-27B', trainer_source)
-        self.assertIn('load_in_4bit=True', trainer_source)
-        self.assertIn('assistant_only_loss=True', trainer_source)
+        self.assertIn('"model_type", "qwen3_5"', trainer_source)
+        self.assertIn('"quant_method", "bnb"', trainer_source)
+        self.assertIn('"quant_bits", "4"', trainer_source)
+        self.assertIn('"tuner_type", "lora"', trainer_source)
+        self.assertIn('"freeze_vit", "true"', trainer_source)
         self.assertIn('MIN_TRAIN_EXAMPLES = 1000', trainer_source)
+        self.assertNotIn('AutoModelForCausalLM', trainer_source)
 
     def test_hf_job_launcher_requires_an_explicit_budget(self) -> None:
         launcher = (NEBULA_ROOT / "training" / "launch_qwen38_hf_job.py").read_text(encoding="utf-8")
@@ -70,6 +75,25 @@ class KnowledgeIngestionTests(unittest.TestCase):
         self.assertIn('rtx-pro-6000', launcher)
 
 class TrainingDatasetTests(unittest.TestCase):
+    def test_seed_dataset_converts_only_clean_conversations(self) -> None:
+        record = build_seed_dataset.make_record(
+            "<@U12345> Explain what a parsec means.",
+            "A parsec is the distance at which one astronomical unit subtends one arcsecond.",
+            build_seed_dataset.SCIENCE_SOURCE_URI,
+            "Apache-2.0",
+            "Dataset card declares Apache-2.0.",
+            "synthetic_astronomy_physics_qa",
+        )
+        self.assertIsNotNone(record)
+        self.assertEqual(record["messages"][1]["content"], "Explain what a parsec means.")
+        self.assertEqual(record["messages"][2]["role"], "assistant")
+        self.assertEqual(record["license_name"], "Apache-2.0")
+
+    def test_seed_dataset_filters_non_positive_astronomer_feedback(self) -> None:
+        query = build_seed_dataset.clean_text("<@U12345> How do exoplanet transits work?")
+        self.assertEqual(query, "How do exoplanet transits work?")
+        self.assertIn("thumbs_up", build_seed_dataset.ASTRONOMER_RIGHTS)
+
     def test_prepare_corpus_deduplicates_and_splits(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
