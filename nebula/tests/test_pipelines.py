@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import json
 import sys
 import tempfile
@@ -43,6 +44,30 @@ class KnowledgeIngestionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_document(document, 2)
 
+
+    def test_qwen38_training_entrypoints_are_valid_python(self) -> None:
+        entrypoints = [
+            NEBULA_ROOT / "training" / "train_qwen38_27b_qlora.py",
+            NEBULA_ROOT / "training" / "launch_qwen38_hf_job.py",
+        ]
+        for path in entrypoints:
+            with self.subTest(path=path.name):
+                source = path.read_text(encoding="utf-8")
+                ast.parse(source, filename=str(path))
+
+        trainer_source = entrypoints[0].read_text(encoding="utf-8")
+        self.assertIn('Qwen/Qwen3.8-27B', trainer_source)
+        self.assertIn('load_in_4bit=True', trainer_source)
+        self.assertIn('assistant_only_loss=True', trainer_source)
+        self.assertIn('MIN_TRAIN_EXAMPLES = 1000', trainer_source)
+
+    def test_hf_job_launcher_requires_an_explicit_budget(self) -> None:
+        launcher = (NEBULA_ROOT / "training" / "launch_qwen38_hf_job.py").read_text(encoding="utf-8")
+        tree = ast.parse(launcher)
+        self.assertIn('required=True', launcher)
+        self.assertIn('--budget-usd', launcher)
+        self.assertIn('secrets={"HF_TOKEN": token}', launcher)
+        self.assertIn('rtx-pro-6000', launcher)
 
 class TrainingDatasetTests(unittest.TestCase):
     def test_prepare_corpus_deduplicates_and_splits(self) -> None:
