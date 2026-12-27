@@ -1,0 +1,30 @@
+services:
+  nebula-qwen38:
+    image: vllm/vllm-openai:latest
+    container_name: skytrace-nebula-qwen38
+    gpus: all
+    ipc: host
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - \${HF_HOME:-~/.cache/huggingface}:/root/.cache/huggingface
+      - \${NEBULA_ADAPTER_DIR:?Set NEBULA_ADAPTER_DIR to the downloaded private adapter directory}:/adapter:ro
+    command:
+      - --model
+      - \${NEBULA_BASE_MODEL:-Qwen/Qwen3.8-27B}
+      - --served-model-name
+      - nebula-base
+      - --enable-lora
+      - --lora-modules
+      - nebula-space=/adapter
+      - --max-lora-rank
+      - "32"
+      - --max-loras
+      - "1"
+      - --max-model-len
+      - \${NEBULA_MAX_MODEL_LEN:-8192}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
