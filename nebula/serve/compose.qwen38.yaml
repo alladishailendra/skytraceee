@@ -8,11 +8,11 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
-      - \${HF_HOME:-~/.cache/huggingface}:/root/.cache/huggingface
-      - \${NEBULA_ADAPTER_DIR:?Set NEBULA_ADAPTER_DIR to the downloaded private adapter directory}:/adapter:ro
+      - ${HF_HOME:-~/.cache/huggingface}:/root/.cache/huggingface
+      - ${NEBULA_ADAPTER_DIR:?Set NEBULA_ADAPTER_DIR to the downloaded private adapter directory}:/adapter:ro
     command:
       - --model
-      - \${NEBULA_BASE_MODEL:-Qwen/Qwen3.8-27B}
+      - ${NEBULA_BASE_MODEL:-Qwen/Qwen3.8-27B}
       - --served-model-name
       - nebula-base
       - --enable-lora
@@ -23,7 +23,7 @@ services:
       - --max-loras
       - "1"
       - --max-model-len
-      - \${NEBULA_MAX_MODEL_LEN:-8192}
+      - ${NEBULA_MAX_MODEL_LEN:-8192}
       - --host
       - 0.0.0.0
       - --port
