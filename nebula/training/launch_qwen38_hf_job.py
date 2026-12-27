@@ -29,7 +29,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--branch", default="redesign/observatory-console")
     parser.add_argument("--max-science-examples", type=int, default=3000)
     parser.add_argument("--max-steps", type=int, default=220)
-    parser.add_argument("--name", default="skytrace-nebula-qwen38-27b-pilot")
     return parser.parse_args()
 
 
@@ -138,7 +137,7 @@ python nebula/training/train_qwen38_27b_qlora.py \\
     print("Private adapter repo:", f"https://huggingface.co/{output_repo}")
     print(
         f"Maximum compute estimate: {max_compute_cost:.2f} USD "
-        f"({args.max-hours if False else args.max_hours:g} hours at {price_per_hour:.2f} USD/hour)"
+        f"({args.max_hours:g} hours at {price_per_hour:.2f} USD/hour)"
     )
     print("Monitor with: hf jobs inspect " + str(job.id))
     print("Logs with: hf jobs logs " + str(job.id))
