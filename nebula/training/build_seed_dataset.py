@@ -29,8 +29,8 @@ SCIENCE_RIGHTS = (
 )
 ASTRONOMER_RIGHTS = (
     "The dataset repository card declares MIT for the published AstroLLMs query/response dataset. "
-    "Only anonymous question and response text with positive feedback is retained; user IDs, "
-    "channel IDs, timestamps and other interaction metadata are excluded."
+    "Only examples with thumbs_up >= 1 and thumbs_down == 0 are retained; only anonymous question and "
+    "response text is used. User IDs, channel IDs, timestamps and other interaction metadata are excluded."
 )
 
 SYSTEM_MESSAGE = (
