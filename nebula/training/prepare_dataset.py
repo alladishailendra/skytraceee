@@ -132,6 +132,7 @@ def main() -> int:
         "duplicates_removed": duplicates,
         "licenses": dict(license_counts),
         "distinct_sources": len(source_counts),
+        "source_counts": dict(source_counts),
         "record_hashes": [record["record_hash"] for record in records],
         "warning": (
             "Validation checks structure and declared provenance only. "
