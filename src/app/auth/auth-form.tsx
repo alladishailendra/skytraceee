@@ -1,11 +1,12 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { FormEvent, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Aperture,
   Eye,
   EyeOff,
+  Fingerprint,
   Loader2,
   LockKeyhole,
   Mail,
@@ -15,33 +16,123 @@ import { SKYTRACE_TAB_SESSION } from "@/components/auth/tab-session-gate";
 
 export default function AuthForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedPath = searchParams.get("next");
+  const nextPath =
+    requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
+      ? requestedPath
+      : "/dashboard";
 
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<"login" | "signup">(
+    () => searchParams.get("mode") === "signup" ? "signup" : "login"
+  );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [signInMethod, setSignInMethod] = useState<"password" | "passkey">("password");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [nextPath, setNextPath] = useState("/dashboard");
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const requestedPath = params.get("next");
-    const requestedMode = params.get("mode");
+  async function handlePasskeySignIn() {
+    setError("");
+    setMessage("");
 
     if (
-      requestedPath?.startsWith("/") &&
-      !requestedPath.startsWith("//")
+      !window.isSecureContext ||
+      !("PublicKeyCredential" in window) ||
+      !navigator.credentials?.get
     ) {
-      setNextPath(requestedPath);
+      setError(
+        "This browser context cannot use passkeys. Open SKYTRACE on localhost or an HTTPS domain in a supported browser."
+      );
+      return;
     }
 
-    if (requestedMode === "signup") {
-      setMode("signup");
+    setLoading(true);
+    try {
+      const supabase = createClient();
+
+      // This is the explicit WebAuthn ceremony. It asks the browser to present
+      // the platform authenticator (Touch ID on a supported Mac) or passkey picker.
+      const { data, error: passkeyError } =
+        await supabase.auth.signInWithPasskey();
+
+      if (passkeyError) {
+        const code =
+          "code" in passkeyError ? String(passkeyError.code) : "";
+        if (code === "passkey_disabled") {
+          throw new Error(
+            "Passkey authentication is disabled in Supabase. Check Authentication → Passkeys in the Supabase Dashboard."
+          );
+        }
+        if (code === "webauthn_credential_not_found") {
+          throw new Error(
+            "This account has no registered SKYTRACE passkey yet. Sign in with your password, then register this Mac under Settings → Security."
+          );
+        }
+        if (code === "email_not_confirmed") {
+          throw new Error(
+            "Confirm your SKYTRACE email address before using passkey sign-in."
+          );
+        }
+        throw passkeyError;
+      }
+
+      await completePasskeySignIn(data);
+    } catch (err) {
+      const errorName =
+        typeof err === "object" && err !== null && "name" in err
+          ? String(err.name)
+          : "";
+      const errorCode =
+        typeof err === "object" && err !== null && "code" in err
+          ? String(err.code)
+          : "";
+
+      if (errorName === "NotAllowedError") {
+        setError(
+          "The browser or macOS cancelled the passkey request. Confirm Touch ID is set up on this Mac, then try again. If no passkey exists yet, register it first in Settings → Security."
+        );
+      } else if (errorName === "SecurityError") {
+        setError(
+          "The browser rejected the passkey domain. Check that Supabase RP ID and RP Origins exactly match the domain and origin used to open SKYTRACE."
+        );
+      } else if (
+        errorName === "AbortError" ||
+        errorCode === "ERROR_CEREMONY_ABORTED"
+      ) {
+        setError("The passkey request was cancelled. You can try again.");
+      } else if (err instanceof Error) {
+        setError(
+          errorCode
+            ? `${err.message} (code: ${errorCode})`
+            : err.message
+        );
+      } else {
+        setError("Passkey sign-in could not be completed. Try password sign-in.");
+      }
+    } finally {
+      setLoading(false);
     }
-  }, []);
+  }
+
+  async function completePasskeySignIn(
+    data: Awaited<ReturnType<ReturnType<typeof createClient>["auth"]["signInWithPasskey"]>>["data"]
+  ) {
+    // Discoverable passkeys identify the account through the credential itself.
+    // No email input is needed: Supabase returns the user attached to that passkey.
+    if (!data?.session || !data?.user) {
+      throw new Error(
+        "The passkey was verified, but no complete sign-in session was returned."
+      );
+    }
+
+    sessionStorage.setItem(SKYTRACE_TAB_SESSION, "true");
+    router.replace(nextPath);
+    router.refresh();
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -178,6 +269,7 @@ export default function AuthForm() {
               type="button"
               onClick={() => {
                 setMode("login");
+                setSignInMethod("password");
                 setError("");
                 setMessage("");
               }}
@@ -194,6 +286,7 @@ export default function AuthForm() {
               type="button"
               onClick={() => {
                 setMode("signup");
+                setSignInMethod("password");
                 setError("");
                 setMessage("");
               }}
@@ -206,6 +299,53 @@ export default function AuthForm() {
               Create account
             </button>
           </div>
+
+          {mode === "login" && (
+            <div className="mb-6">
+              <p className="mb-2 text-xs font-medium text-slate-300">
+                Choose how you want to sign in
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignInMethod("password");
+                    setError("");
+                    setMessage("");
+                  }}
+                  aria-pressed={signInMethod === "password"}
+                  className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-3 text-xs font-medium transition ${
+                    signInMethod === "password"
+                      ? "border-[#4b91a5] bg-[#183444] text-[#a8deea]"
+                      : "border-[var(--border)] bg-black/20 text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <LockKeyhole size={15} /> Password
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignInMethod("passkey");
+                    setError("");
+                    setMessage("");
+                  }}
+                  aria-pressed={signInMethod === "passkey"}
+                  className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-3 text-xs font-medium transition ${
+                    signInMethod === "passkey"
+                      ? "border-[#4b91a5] bg-[#183444] text-[#a8deea]"
+                      : "border-[var(--border)] bg-black/20 text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <Fingerprint size={16} /> Fingerprint / Passkey
+                </button>
+              </div>
+              {signInMethod === "passkey" && (
+                <p className="mt-2 text-[11px] leading-5 text-slate-500">
+                  Continue with Touch ID. SKYTRACE will identify the account linked to the passkey on this device. Register this Mac once in Settings → Security before using passwordless sign-in.
+                </p>
+              )}
+            </div>
+          )}
 
           <form
             onSubmit={handleSubmit}
@@ -236,83 +376,91 @@ export default function AuthForm() {
               </div>
             )}
 
-            {/* Email */}
-            <div>
-              <label
-                htmlFor="email"
-                className="mb-2 block text-xs font-medium text-slate-300"
-              >
-                Email address
-              </label>
-
-              <div className="relative">
-                <Mail
-                  size={16}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
-                />
-
-                <input
-                  id="email"
-                  name="username"
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                  autoComplete="username"
-                  required
-                  className="w-full rounded-lg border border-[var(--border)] bg-black/20 py-3 pl-11 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#4b91a5]"
-                />
-              </div>
-            </div>
-
-            {/* Password */}
-            <div>
-              <label
-                htmlFor="password"
-                className="mb-2 block text-xs font-medium text-slate-300"
-              >
-                Password
-              </label>
-
-              <div className="relative">
-                <LockKeyhole
-                  size={16}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
-                />
-
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="At least 8 characters"
-                  autoComplete={
-                    mode === "login"
-                      ? "current-password"
-                      : "new-password"
-                  }
-                  minLength={8}
-                  required
-                  className="w-full rounded-lg border border-[var(--border)] bg-black/20 py-3 pl-11 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#4b91a5]"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={
-                    showPassword ? "Hide password" : "Show password"
-                  }
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+            {(mode === "signup" || (mode === "login" && signInMethod === "password")) && (
+              <>
+              {/* Email */}
+              <div>
+                <label
+                  htmlFor="email"
+                  className="mb-2 block text-xs font-medium text-slate-300"
                 >
-                  {showPassword ? (
-                    <EyeOff size={16} />
-                  ) : (
-                    <Eye size={16} />
-                  )}
-                </button>
+                  Email address
+                </label>
+  
+                <div className="relative">
+                  <Mail
+                    size={16}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                  />
+  
+                  <input
+                    id="email"
+                    name="username"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="username"
+                    required
+                    className="w-full rounded-lg border border-[var(--border)] bg-black/20 py-3 pl-11 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#4b91a5]"
+                  />
+                </div>
               </div>
-            </div>
+              </>
+            )}
+
+            {(mode === "signup" || signInMethod === "password") && (
+              <>
+                {/* Password */}
+              <div>
+                <label
+                  htmlFor="password"
+                  className="mb-2 block text-xs font-medium text-slate-300"
+                >
+                  Password
+                </label>
+  
+                <div className="relative">
+                  <LockKeyhole
+                    size={16}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                  />
+  
+                  <input
+                    id="password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="At least 8 characters"
+                    autoComplete={
+                      mode === "login"
+                        ? "current-password"
+                        : "new-password"
+                    }
+                    minLength={8}
+                    required
+                    className="w-full rounded-lg border border-[var(--border)] bg-black/20 py-3 pl-11 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#4b91a5]"
+                  />
+  
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+                  >
+                    {showPassword ? (
+                      <EyeOff size={16} />
+                    ) : (
+                      <Eye size={16} />
+                    )}
+                  </button>
+                </div>
+              </div>
+              </>
+            )}
 
             {/* Error message */}
             {error && (
@@ -329,8 +477,23 @@ export default function AuthForm() {
             )}
 
             {/* Submit */}
-            <button
-              type="submit"
+            {mode === "login" && signInMethod === "passkey" ? (
+              <button
+                type="button"
+                onClick={handlePasskeySignIn}
+                disabled={loading}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1c5368] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#246b82] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? (
+                  <Loader2 size={17} className="animate-spin" />
+                ) : (
+                  <Fingerprint size={18} />
+                )}
+                {loading ? "Waiting for Touch ID / passkey..." : "Continue with Touch ID / passkey"}
+              </button>
+            ) : (
+              <button
+                type="submit"
               disabled={loading}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1c5368] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#246b82] disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -343,7 +506,8 @@ export default function AuthForm() {
                 : mode === "login"
                   ? "Sign in to SKYTRACE"
                   : "Create SKYTRACE account"}
-            </button>
+              </button>
+            )}
 
             {/* Forgot password */}
             {mode === "login" && (

@@ -1,8 +1,9 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 import Link from "next/link";
-import { Activity, Database, Search, Telescope } from "lucide-react";
+import { ArrowUpRight, Database, LoaderCircle, Search, Telescope } from "lucide-react";
 
 type GaiaStar = {
   sourceId: string;
@@ -40,10 +41,7 @@ type SearchResult = {
 };
 
 function formatValue(value: number | null | undefined, digits = 4) {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return "—";
-  }
-
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   return value.toFixed(digits);
 }
 
@@ -75,24 +73,20 @@ export default function GaiaStarSearch() {
       setError("Enter valid numerical search parameters.");
       return;
     }
-
-    if (raValue < 0 || raValue > 360 || decValue < -90 || decValue > 90) {
-      setError("RA must be 0–360° and Dec must be −90–90°.");
+    if (raValue < 0 || raValue >= 360 || decValue < -90 || decValue > 90) {
+      setError("Right ascension must be 0° to less than 360°. Declination must be −90° to +90°.");
       return;
     }
-
     if (radiusValue <= 0 || radiusValue > 1) {
       setError("Search radius must be greater than 0 and at most 1 degree.");
       return;
     }
-
     if (limitValue < 1 || limitValue > 100) {
       setError("Maximum result limit is 100 stars.");
       return;
     }
 
     setLoading(true);
-
     try {
       const params = new URLSearchParams({
         ra: String(raValue),
@@ -100,352 +94,161 @@ export default function GaiaStarSearch() {
         radius: String(radiusValue),
         limit: String(limitValue),
       });
-
-      const response = await fetch(
-        `/api/catalogue/gaia/search?${params.toString()}`,
-        { method: "GET" }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.error || "The Gaia Archive request could not be completed."
-        );
-      }
-
-      setResult(data as SearchResult);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "An unexpected error occurred while searching Gaia."
-      );
+      const response = await fetch("/api/catalogue/gaia/search?" + params.toString(), {
+        method: "GET",
+        cache: "no-store",
+      });
+      const data = await response.json() as SearchResult & { error?: string };
+      if (!response.ok) throw new Error(data.error || "The Gaia Archive request could not be completed.");
+      setResult(data);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "An unexpected error occurred while searching Gaia.");
     } finally {
       setLoading(false);
     }
   }
 
+  function resetCoordinates() {
+    setRa("10.6847");
+    setDec("41.2692");
+    setRadius("0.1");
+    setLimit("50");
+    setResult(null);
+    setError("");
+  }
+
   return (
-    <section
-      id="gaia-catalogue"
-      className="space-y-5 rounded-2xl border border-cyan-200/[0.12] bg-[#080f1e] p-5 sm:p-7"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <section className="st-gaia-search" id="gaia-catalogue" aria-busy={loading}>
+      <div className="st-gaia-search__header">
         <div>
-          <p className="flex items-center gap-2 text-[9px] tracking-[0.22em] text-cyan-300/80">
-            <Activity size={13} />
-            LIVE SCIENTIFIC DATA
-          </p>
-          <h2 className="mt-2 text-xl font-medium text-white sm:text-2xl">
-            Gaia DR3 star catalogue
-          </h2>
-          <p className="mt-2 max-w-2xl text-xs leading-6 text-slate-400">
-            Search the European Space Agency&apos;s Gaia Data Release 3 using
-            celestial coordinates. Retrieve measured astrometric and
-            photometric parameters for stars in a selected region.
+          <span className="st-catalogue-eyebrow"><i /> EUROPEAN SPACE AGENCY / GAIA DATA RELEASE 3</span>
+          <h2>Search the <em>stellar catalogue.</em></h2>
+          <p>
+            Query Gaia DR3 by ICRS sky position. Retrieve catalogue source IDs,
+            astrometry and photometry for individual stellar records.
           </p>
         </div>
-
-        <span className="inline-flex items-center gap-2 rounded-full border border-cyan-200/15 bg-cyan-200/[0.05] px-3 py-2 text-[9px] tracking-wider text-cyan-200">
-          <Database size={12} />
-          ESA / GAIA DR3
-        </span>
+        <div className="st-gaia-search__provider">
+          <Database size={17} />
+          <span>ESA / GAIA DR3</span>
+        </div>
       </div>
 
-      <form
-        onSubmit={handleSearch}
-        className="grid gap-4 rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 sm:grid-cols-2 xl:grid-cols-5"
-      >
-        <label className="space-y-2">
-          <span className="text-[9px] tracking-wider text-slate-400">
-            RIGHT ASCENSION (DEGREES)
-          </span>
-          <input
-            type="number"
-            min="0"
-            max="360"
-            step="any"
-            value={ra}
-            onChange={(event) => setRa(event.target.value)}
-            required
-            className="w-full rounded-lg border border-white/10 bg-[#080e1b] px-3 py-3 text-xs text-white outline-none focus:border-cyan-200/40"
-          />
+      <form className="st-gaia-query" onSubmit={handleSearch}>
+        <label>
+          <span>RIGHT ASCENSION / DEGREES</span>
+          <input type="number" min="0" max="359.999999" step="any" value={ra} onChange={(event) => setRa(event.target.value)} required />
         </label>
-
-        <label className="space-y-2">
-          <span className="text-[9px] tracking-wider text-slate-400">
-            DECLINATION (DEGREES)
-          </span>
-          <input
-            type="number"
-            min="-90"
-            max="90"
-            step="any"
-            value={dec}
-            onChange={(event) => setDec(event.target.value)}
-            required
-            className="w-full rounded-lg border border-white/10 bg-[#080e1b] px-3 py-3 text-xs text-white outline-none focus:border-cyan-200/40"
-          />
+        <label>
+          <span>DECLINATION / DEGREES</span>
+          <input type="number" min="-90" max="90" step="any" value={dec} onChange={(event) => setDec(event.target.value)} required />
         </label>
-
-        <label className="space-y-2">
-          <span className="text-[9px] tracking-wider text-slate-400">
-            RADIUS (DEGREES)
-          </span>
-          <input
-            type="number"
-            min="0.001"
-            max="1"
-            step="any"
-            value={radius}
-            onChange={(event) => setRadius(event.target.value)}
-            required
-            className="w-full rounded-lg border border-white/10 bg-[#080e1b] px-3 py-3 text-xs text-white outline-none focus:border-cyan-200/40"
-          />
+        <label>
+          <span>SEARCH RADIUS / DEGREES</span>
+          <input type="number" min="0.001" max="1" step="any" value={radius} onChange={(event) => setRadius(event.target.value)} required />
         </label>
-
-        <label className="space-y-2">
-          <span className="text-[9px] tracking-wider text-slate-400">
-            MAXIMUM STARS
-          </span>
-          <select
-            value={limit}
-            onChange={(event) => setLimit(event.target.value)}
-            className="w-full rounded-lg border border-white/10 bg-[#080e1b] px-3 py-3 text-xs text-white outline-none focus:border-cyan-200/40"
-          >
-            <option value="10">10 stars</option>
-            <option value="25">25 stars</option>
-            <option value="50">50 stars</option>
-            <option value="100">100 stars</option>
+        <label>
+          <span>RESULT LIMIT</span>
+          <select value={limit} onChange={(event) => setLimit(event.target.value)}>
+            <option value="10">10 sources</option>
+            <option value="25">25 sources</option>
+            <option value="50">50 sources</option>
+            <option value="100">100 sources</option>
           </select>
         </label>
-
-        <div className="flex items-end">
-          <button
-            type="submit"
-            disabled={loading}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-cyan-200/20 bg-cyan-200/[0.12] px-4 py-3 text-xs font-medium text-cyan-100 transition hover:bg-cyan-200/[0.2] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {loading ? (
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-cyan-200/30 border-t-cyan-200" />
-            ) : (
-              <Search size={14} />
-            )}
-            {loading ? "Querying Gaia..." : "Search stars"}
-          </button>
-        </div>
+        <button type="submit" disabled={loading}>
+          {loading ? <LoaderCircle size={15} /> : <Search size={15} />}
+          {loading ? "Querying archive…" : "Search Gaia DR3"}
+        </button>
       </form>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[10px] text-slate-500">
-          Initial target: Andromeda region · ICRS coordinates
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            setRa("10.6847");
-            setDec("41.2692");
-            setRadius("0.1");
-            setLimit("50");
-            setResult(null);
-            setError("");
-          }}
-          className="text-[10px] text-cyan-200/70 transition hover:text-cyan-100"
-        >
-          Reset coordinates
-        </button>
+      <div className="st-gaia-query__subline">
+        <span>REFERENCE TARGET / ANDROMEDA · M31</span>
+        <button type="button" onClick={resetCoordinates}>Reset reference coordinates</button>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-rose-300/15 bg-rose-300/[0.05] p-4 text-xs leading-6 text-rose-200"
-        >
-          {error}
-        </div>
-      )}
+      {error && <div className="st-gaia-search__error" role="alert">{error}</div>}
 
       {loading && (
-        <div className="flex items-center gap-3 rounded-xl border border-cyan-200/10 bg-cyan-200/[0.03] p-5">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-cyan-200/30 border-t-cyan-200" />
-          <div>
-            <p className="text-xs text-cyan-100">
-              Contacting the Gaia Archive
-            </p>
-            <p className="mt-1 text-[10px] text-slate-500">
-              Retrieving catalogue records for the selected sky region.
-            </p>
-          </div>
+        <div className="st-gaia-search__loading">
+          <LoaderCircle size={17} />
+          <span>Contacting the ESA Gaia Archive TAP service…</span>
         </div>
       )}
 
       {result && (
-        <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-4">
-              <p className="text-[9px] tracking-wider text-slate-500">
-                RECORDS RETURNED
-              </p>
-              <p className="mt-2 text-2xl font-light text-white">
-                {result.count}
-              </p>
-            </div>
-            <div className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-4">
-              <p className="text-[9px] tracking-wider text-slate-500">
-                SEARCH RADIUS
-              </p>
-              <p className="mt-2 text-2xl font-light text-white">
-                {result.query.radiusDegrees}°
-              </p>
-            </div>
-            <div className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-4">
-              <p className="text-[9px] tracking-wider text-slate-500">
-                DATA SOURCE
-              </p>
-              <p className="mt-2 text-sm font-medium text-cyan-200">
-                {result.provenance.catalogue}
-              </p>
-            </div>
+        <div className="st-gaia-results">
+          <div className="st-gaia-results__summary">
+            <div><span>CATALOGUE ROWS RETURNED</span><strong>{result.count.toLocaleString()}</strong></div>
+            <div><span>SEARCH POSITION / ICRS</span><strong>{result.query.rightAscension.toFixed(4)}°, {result.query.declination.toFixed(4)}°</strong></div>
+            <div><span>ANGULAR RADIUS</span><strong>{result.query.radiusDegrees}°</strong></div>
+            <div><span>RESULT LIMIT</span><strong>{result.query.limit}</strong></div>
           </div>
 
           {result.count === 0 ? (
-            <div className="rounded-xl border border-dashed border-white/10 p-8 text-center">
-              <Telescope size={22} className="mx-auto text-slate-500" />
-              <p className="mt-3 text-sm text-slate-300">
-                No matching stars were returned.
-              </p>
-              <p className="mt-2 text-xs text-slate-500">
-                Try a larger search radius or another coordinate.
-              </p>
+            <div className="st-gaia-search__empty">
+              <Telescope size={22} />
+              <strong>No matching sources were returned.</strong>
+              <span>Try a larger radius or a different coordinate.</span>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-xl border border-white/[0.08]">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] bg-white/[0.025] px-4 py-3">
-                <p className="text-[10px] font-medium tracking-wider text-slate-300">
-                  GAIA SOURCE RECORDS
-                </p>
-                <p className="text-[9px] text-slate-500">
-                  Ordered by G-band magnitude
-                </p>
+            <div className="st-gaia-table-wrap">
+              <div className="st-gaia-table-heading">
+                <span>GAIA SOURCE RECORDS</span>
+                <span>ORDERED BY G-BAND MAGNITUDE</span>
               </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[900px] text-left">
-                  <thead className="bg-[#0b1424]">
-                    <tr className="text-[9px] tracking-wider text-slate-500">
-                      <th className="px-4 py-3 font-medium">SOURCE ID</th>
-                      <th className="px-4 py-3 font-medium">RA (°)</th>
-                      <th className="px-4 py-3 font-medium">DEC (°)</th>
-                      <th className="px-4 py-3 font-medium">PARALLAX (mas)</th>
-                      <th className="px-4 py-3 font-medium">PMRA (mas/yr)</th>
-                      <th className="px-4 py-3 font-medium">PMDEC (mas/yr)</th>
-                      <th className="px-4 py-3 font-medium">G MAG</th>
-                      <th className="px-4 py-3 font-medium">BP−RP</th>
-                      <th className="px-4 py-3 font-medium">RUWE</th>
+              <table className="st-gaia-table">
+                <thead>
+                  <tr>
+                    <th>SOURCE ID</th><th>RA / °</th><th>DEC / °</th><th>PARALLAX / mas</th>
+                    <th>PMRA / mas yr⁻¹</th><th>PMDEC / mas yr⁻¹</th><th>G / mag</th><th>BP−RP / mag</th><th>RUWE</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.stars.map((star) => (
+                    <tr key={star.sourceId}>
+                      <td><Link href={"/catalogue/gaia/" + encodeURIComponent(star.sourceId)}>{star.sourceId} <ArrowUpRight size={11} /></Link></td>
+                      <td>{formatValue(star.ra, 6)}</td>
+                      <td>{formatValue(star.dec, 6)}</td>
+                      <td>{formatValue(star.parallax, 3)}</td>
+                      <td>{formatValue(star.properMotionRa, 3)}</td>
+                      <td>{formatValue(star.properMotionDec, 3)}</td>
+                      <td>{formatValue(star.gMagnitude, 3)}</td>
+                      <td>{formatValue(star.bpRp, 3)}</td>
+                      <td>{formatValue(star.ruwe, 3)}</td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/[0.06]">
-                    {result.stars.map((star) => (
-                      <tr
-                        key={String(star.sourceId)}
-                        className="text-[10px] text-slate-300 transition hover:bg-white/[0.025]"
-                      >
-                        <td className="whitespace-nowrap px-4 py-3 font-mono">
-                          <Link
-                            href={`/catalogue/gaia/${star.sourceId}`}
-                            className="text-cyan-200 transition hover:text-white hover:underline"
-                          >
-                            {star.sourceId}
-                          </Link>
-                        </td>
-                        <td className="px-4 py-3 tabular-nums">
-                          {formatValue(star.ra, 6)}
-                        </td>
-                        <td className="px-4 py-3 tabular-nums">
-                          {formatValue(star.dec, 6)}
-                        </td>
-                        <td className="px-4 py-3 tabular-nums">
-                          {formatValue(star.parallax, 3)}
-                        </td>
-                        <td className="px-4 py-3 tabular-nums">
-                          {formatValue(star.properMotionRa, 3)}
-                        </td>
-                        <td className="px-4 py-3 tabular-nums">
-                          {formatValue(star.properMotionDec, 3)}
-                        </td>
-                        <td className="px-4 py-3 tabular-nums">
-                          {formatValue(star.gMagnitude, 3)}
-                        </td>
-                        <td className="px-4 py-3 tabular-nums">
-                          {formatValue(star.bpRp, 3)}
-                        </td>
-                        <td className="px-4 py-3 tabular-nums">
-                          {formatValue(star.ruwe, 3)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
 
-          <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
-            <p className="text-[9px] font-medium tracking-wider text-cyan-200/80">
-              DATA PROVENANCE
-            </p>
-            <div className="mt-3 grid gap-3 text-[10px] sm:grid-cols-2">
-              <div>
-                <p className="text-slate-500">Catalogue / provider</p>
-                <p className="mt-1 text-slate-300">
-                  {result.provenance.catalogue} · {result.provenance.provider}
-                </p>
-              </div>
-              <div>
-                <p className="text-slate-500">Service</p>
-                <p className="mt-1 text-slate-300">
-                  {result.provenance.service}
-                </p>
-              </div>
-              <div>
-                <p className="text-slate-500">Coordinate system</p>
-                <p className="mt-1 text-slate-300">
-                  {result.provenance.coordinateSystem}
-                </p>
-              </div>
-              <div>
-                <p className="text-slate-500">Retrieved at (UTC)</p>
-                <p className="mt-1 break-all text-slate-300">
-                  {new Date(result.provenance.retrievedAt).toISOString()}
-                </p>
-              </div>
+          <div className="st-gaia-provenance-panel">
+            <span>DATA PROVENANCE</span>
+            <div>
+              <p><small>CATALOGUE / PROVIDER</small><strong>{result.provenance.catalogue} · {result.provenance.provider}</strong></p>
+              <p><small>QUERY SERVICE</small><strong>{result.provenance.service}</strong></p>
+              <p><small>COORDINATE SYSTEM</small><strong>{result.provenance.coordinateSystem}</strong></p>
+              <p><small>RETRIEVED AT / UTC</small><strong>{new Date(result.provenance.retrievedAt).toISOString()}</strong></p>
             </div>
           </div>
         </div>
       )}
 
       {!result && !loading && !error && (
-        <div className="flex items-start gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
-          <Database size={16} className="mt-0.5 shrink-0 text-cyan-200/70" />
-          <div>
-            <p className="text-xs text-slate-300">
-              Ready to query the Gaia Archive
-            </p>
-            <p className="mt-1 text-[10px] leading-5 text-slate-500">
-              Enter a sky position and select Search stars. Results will appear
-              here only after the archive returns actual catalogue records.
-            </p>
-          </div>
+        <div className="st-gaia-search__ready">
+          <Database size={16} />
+          <span>Set a sky position and query ESA Gaia DR3. Catalogue values appear only after the provider returns records.</span>
         </div>
       )}
 
-      <p className="text-[9px] leading-5 text-slate-600">
-        Scientific note: Gaia DR3 is an astrometric and photometric stellar
-        catalogue. Parallax, proper motion and magnitude values are catalogue
-        measurements; missing values are shown as unavailable. RUWE is a
-        goodness-of-fit indicator and should be interpreted with appropriate
-        scientific caution.
+      <p className="st-gaia-search__science-note">
+        Gaia DR3 is a stellar astrometry and photometry catalogue. RA and Dec
+        are catalogue positions; parallax is measured in milliarcseconds;
+        proper motions are measured in milliarcseconds per year. BP−RP is a
+        photometric colour index, not a direct image colour. RUWE is a
+        goodness-of-fit diagnostic and requires scientific context. Missing
+        catalogue values remain missing.
       </p>
     </section>
   );

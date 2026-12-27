@@ -42,7 +42,7 @@ export function WorkspacePage({
 
       {metrics.length > 0 && (
         <section className="grid grid-cols-2 gap-px overflow-hidden border border-[var(--border)] bg-[var(--border)] sm:grid-cols-2 xl:grid-cols-4">
-          {metrics.map((metric, index) => (
+          {metrics.map((metric) => (
             <article key={metric.label} className="min-w-0 bg-[#151819] p-4">
               <div className="instrument-label">{metric.label}</div>
               <div className="instrument-value mt-3 text-2xl font-semibold">

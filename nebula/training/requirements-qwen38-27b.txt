@@ -1,0 +1,5 @@
+ms-swift>=4.7.0
+datasets>=3.6
+huggingface_hub>=1.0
+bitsandbytes>=0.46
+safetensors>=0.5

@@ -9,6 +9,7 @@ export function createClient() {
   }
 
   return createBrowserClient(supabaseUrl, supabaseKey, {
+    auth: { experimental: { passkey: true } },
     cookieOptions: {
       maxAge: undefined,
     },

@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SKYTRACE
 
-## Getting Started
+SKYTRACE is an astronomical observation and research platform. Its scientific Research Assistant is being developed around **NEBULA**, a local-first space-science intelligence engine.
 
-First, run the development server:
+## NEBULA: local-first scientific intelligence
 
-```bash
+NEBULA separates four assets that must be developed and evaluated independently:
+
+1. **Model weights** — a domain-adapted foundation checkpoint trained with reviewed astronomy and astrophysics instruction data.
+2. **Scientific knowledge** — a provenance- and licence-aware knowledge base, searchable with PostgreSQL full-text search.
+3. **Scientific tools** — reproducible calculations, analysis workflows and later domain-specific tool execution.
+4. **Evaluation** — held-out factual, numerical, source-attribution and uncertainty tests.
+
+The Research Assistant uses the private NEBULA inference endpoint by default. Gemini 3 is an optional, explicitly selected online engine. A local NEBULA session does not require a Gemini API key.
+
+Start with [the NEBULA implementation guide](nebula/README.md), then configure a local/private inference endpoint and apply migration \`006_nebula_knowledge.sql\`.
+
+## Run SKYTRACE locally
+
+\`\`\`bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+\`\`\`
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Configure engines
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Copy the NEBULA settings from [nebula/.env.example](nebula/.env.example) into the Next.js server environment. The inference server must be reachable from the Next.js server process. See the NEBULA guide for the private vLLM deployment and model-checkpoint requirements.
 
-## Learn More
+Gemini 3 remains optional and is selected from the Research Assistant engine switch.
 
-To learn more about Next.js, take a look at the following resources:
+## Validate the NEBULA data pipeline
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+\`\`\`bash
+python -m unittest discover -s nebula/tests -v
+\`\`\`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Prepare a provenance-labelled instruction dataset with \`nebula/training/prepare_dataset.py\`. Run the configurable training workflow on a suitable GPU host using \`nebula/training/train_sft.py\`. Use \`nebula/evaluation/run_benchmark.py\` to collect outputs from the self-hosted model for scientific review.
 
-## Deploy on Vercel
+## Important model status
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The repository contains the NEBULA architecture, knowledge schema, ingestion tools and training workflow. It does **not** yet contain finished NEBULA model weights or a validated astronomy corpus. A foundation checkpoint must be selected under a suitable licence, trained on approved data, evaluated and deployed before NEBULA can answer locally. It is not advertised as perfectly accurate or as already trained.

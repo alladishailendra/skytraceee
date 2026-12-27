@@ -1,49 +1,76 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { TabSessionGate } from "@/components/auth/tab-session-gate";
-import { SpaceNewsTicker } from "@/components/news/space-news-ticker";
-import { Suspense, useEffect, useState } from "react";
-import type { ComponentType, ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentType, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import {
-  Activity,
-  Aperture,
-  BarChart3,
-  ChevronDown,
-  Database,
-  FlaskConical,
-  FolderKanban,
-  Image,
-  Menu,
-  Orbit,
-  Settings,
-  Telescope,
+  Aperture, Archive, ArrowUpRight, BarChart3,
+  BrainCircuit, Command, Compass, Database, FlaskConical,
+  FolderKanban, Image as ImageIcon, Menu, Search, Settings, Telescope, Cable, Cloud, CalendarDays, NotebookPen,
   X,
 } from "lucide-react";
+import { TabSessionGate } from "@/components/auth/tab-session-gate";
+import { SpaceNewsTicker } from "@/components/news/space-news-ticker";
 
 type NavItem = {
   label: string;
   href: string;
-  icon: ComponentType<{ size?: number; className?: string }>;
+  icon: ComponentType<{ size?: number; strokeWidth?: number }>;
+  description: string;
+  shortcut?: string;
 };
 
-const publicLinks: NavItem[] = [
-  { label: "Explore the sky", href: "/explore", icon: Orbit },
-  { label: "Object catalogue", href: "/catalogue", icon: Database },
-  { label: "Image analysis", href: "/image-analysis", icon: Image },
-  { label: "Intelligence", href: "/intelligence", icon: Activity },
+type NavGroup = {
+  label: string;
+  items: NavItem[];
+};
+
+const navGroups: NavGroup[] = [
+  {
+    label: "THE UNIVERSE",
+    items: [
+      { label: "Mission Control", href: "/dashboard", icon: Command, description: "Your scientific workspace", shortcut: "01" },
+      { label: "Sky Explorer", href: "/explore", icon: Compass, description: "Discover NASA imagery and objects", shortcut: "02" },
+      { label: "Object Catalogue", href: "/catalogue", icon: Database, description: "Search ESA Gaia DR3 records", shortcut: "03" },
+    ],
+  },
+  {
+    label: "OBSERVATION",
+    items: [
+      { label: "Observatory Network", href: "/research/observatory", icon: Telescope, description: "Manage observing sites and instruments" },
+      { label: "Device Control", href: "/device", icon: Cable, description: "Connect controllers and inspect live telemetry" },
+      { label: "Observation Session", href: "/observation", icon: NotebookPen, description: "Capture images, FITS and field notes" },
+      { label: "Environment", href: "/environment", icon: Cloud, description: "Read real instrument sensor measurements" },
+      { label: "Astronomical Events", href: "/events", icon: CalendarDays, description: "Browse synchronized celestial events" },
+      { label: "Observation Archive", href: "/archive", icon: Archive, description: "Your recorded observations" },
+    ],
+  },
+  {
+    label: "RESEARCH",
+    items: [
+      { label: "Scientific Analysis", href: "/analytics", icon: BarChart3, description: "Research activity and measurements" },
+      { label: "Image Workbench", href: "/image-analysis", icon: ImageIcon, description: "Inspect astronomical images" },
+      { label: "Datasets", href: "/research/datasets", icon: Database, description: "Curated scientific collections" },
+      { label: "Research Projects", href: "/research/projects", icon: FolderKanban, description: "Organise investigations" },
+      { label: "ML Laboratory", href: "/research/ml-lab", icon: FlaskConical, description: "Experiments and model registry" },
+    ],
+  },
+  {
+    label: "INTELLIGENCE",
+    items: [
+      { label: "Research Assistant", href: "/intelligence", icon: BrainCircuit, description: "Explore scientific questions" },
+    ],
+  },
 ];
 
-const researchLinks: NavItem[] = [
-  { label: "Research overview", href: "/research", icon: Activity },
-  { label: "Observatory devices", href: "/research/observatory", icon: Telescope },
-  { label: "Scientific datasets", href: "/research/datasets", icon: Database },
-  { label: "ML laboratory", href: "/research/ml-lab", icon: FlaskConical },
-  { label: "Research projects", href: "/research/projects", icon: FolderKanban },
-];
+const allNavigation = navGroups.flatMap((group) => group.items);
 
-function NavigationLink({
+function isPathActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(href + "/");
+}
+
+function NavigationItem({
   item,
   active,
   onNavigate,
@@ -53,257 +80,282 @@ function NavigationLink({
   onNavigate: () => void;
 }) {
   const Icon = item.icon;
-
   return (
     <Link
       href={item.href}
       onClick={onNavigate}
-      className={`flex items-center gap-3 rounded-md border px-3 py-3 text-[13px] transition-colors ${
-        active
-          ? "border-[#496579] bg-[#182633] text-[#b5d2df]"
-          : "border-transparent text-slate-400 hover:bg-white/[0.045] hover:text-slate-100"
-      }`}
+      aria-current={active ? "page" : undefined}
+      title={item.description}
+      className={"st-nav-item" + (active ? " is-active" : "")}
     >
-      <Icon size={17} />
-      <span>{item.label}</span>
+      <span className="st-nav-item__icon"><Icon size={16} strokeWidth={1.65} /></span>
+      <span className="st-nav-item__label">{item.label}</span>
+      {item.shortcut && <span className="st-nav-item__index">{item.shortcut}</span>}
+      {active && <span className="st-nav-item__active-mark" />}
     </Link>
+  );
+}
+
+function CommandPalette({
+  open,
+  onClose,
+  onNavigate,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onNavigate: () => void;
+}) {
+  const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const matches = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return allNavigation;
+    return allNavigation.filter((item) =>
+      (item.label + " " + item.description).toLowerCase().includes(term)
+    );
+  }, [query]);
+
+  useEffect(() => {
+    if (!open) return;
+    const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [open]);
+
+  function close() {
+    setQuery("");
+    setActiveIndex(0);
+    onClose();
+  }
+
+  function choose(item: NavItem) {
+    router.push(item.href);
+    onNavigate();
+    close();
+  }
+
+  function updateQuery(value: string) {
+    setQuery(value);
+    setActiveIndex(0);
+  }
+
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActiveIndex((index) => Math.min(index + 1, Math.max(matches.length - 1, 0)));
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActiveIndex((index) => Math.max(index - 1, 0));
+    }
+    if (event.key === "Enter" && matches[activeIndex]) {
+      event.preventDefault();
+      choose(matches[activeIndex]);
+    }
+    if (event.key === "Escape") close();
+  }
+
+  if (!open) return null;
+
+  return (
+    <div className="st-command-backdrop" onMouseDown={close}>
+      <section
+        className="st-command-palette"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Navigate SKYTRACE"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <div className="st-command-search">
+          <Search size={18} />
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(event) => updateQuery(event.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Find a workspace, catalogue or research tool…"
+            aria-label="Search SKYTRACE workspaces"
+          />
+          <kbd>ESC</kbd>
+        </div>
+        <div className="st-command-results">
+          <p className="st-command-caption">{query ? "MATCHING WORKSPACES" : "JUMP TO WORKSPACE"}</p>
+          {matches.length ? matches.map((item, index) => {
+            const Icon = item.icon;
+            return (
+              <button
+                type="button"
+                key={item.href}
+                className={"st-command-result" + (index === activeIndex ? " is-selected" : "")}
+                onMouseEnter={() => setActiveIndex(index)}
+                onClick={() => choose(item)}
+              >
+                <Icon size={16} />
+                <span><strong>{item.label}</strong><small>{item.description}</small></span>
+                <ArrowUpRight size={14} />
+              </button>
+            );
+          }) : (
+            <p className="st-command-empty">No workspace matches “{query}”. Try a different term.</p>
+          )}
+        </div>
+        <div className="st-command-footer">
+          <span><kbd>↑</kbd><kbd>↓</kbd> TO NAVIGATE</span>
+          <span><kbd>↵</kbd> TO OPEN</span>
+        </div>
+      </section>
+    </div>
   );
 }
 
 function AppShellContent({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [researchOpen, setResearchOpen] = useState(true);
-
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [databaseState, setDatabaseState] = useState<"checking" | "online" | "offline">("checking");
   const closeSidebar = () => setSidebarOpen(false);
 
-  useEffect(() => {
-    closeSidebar();
-  }, [pathname]);
+  const currentItem = allNavigation.find((item) => isPathActive(pathname, item.href));
+  const pageName = currentItem?.label ?? "Workspace";
 
   useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") closeSidebar();
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandOpen((open) => !open);
+      }
+      if (event.key === "Escape") {
+        setCommandOpen(false);
+        setSidebarOpen(false);
+      }
     }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Public landing and authentication pages use their own layouts.
+  useEffect(() => {
+    let cancelled = false;
+    async function checkDatabase() {
+      try {
+        const response = await fetch("/api/health", { cache: "no-store" });
+        const result = await response.json();
+        if (!cancelled) setDatabaseState(response.ok && result.status === "connected" ? "online" : "offline");
+      } catch {
+        if (!cancelled) setDatabaseState("offline");
+      }
+    }
+    void checkDatabase();
+    const interval = window.setInterval(checkDatabase, 120000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, []);
+
   if (pathname === "/" || pathname === "/auth" || pathname.startsWith("/auth/")) {
     return <>{children}</>;
   }
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
-      <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between border-b border-[var(--border)] bg-[#0a0e14]/95 px-4 backdrop-blur-xl sm:px-6 lg:pl-[270px]">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setSidebarOpen((open) => !open)}
-            className="flex h-9 w-9 items-center justify-center border border-[var(--border)] text-[var(--muted)] transition hover:border-[var(--amber)] hover:text-white lg:hidden"
-            aria-label={sidebarOpen ? "Close navigation menu" : "Open navigation menu"}
-            aria-expanded={sidebarOpen}
-            aria-controls="skytrace-sidebar"
-          >
-            {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
-
-          <Link href="/explore" className="flex items-center gap-2.5">
-            <div className="brand-mark flex h-9 w-9 items-center justify-center border border-[var(--border)] bg-[#1b1e1d] text-[var(--amber)]">
-              <Aperture size={20} />
-            </div>
-
-            <div>
-              <div className="text-[15px] font-bold tracking-[0.19em] text-[var(--foreground)]">
-                SKYTRACE
-              </div>
-              <div className="hidden text-[9px] tracking-[0.15em] text-[var(--muted)] sm:block">
-                GLOBAL ASTRONOMICAL PLATFORM
-              </div>
-            </div>
+    <div className="st-app-shell">
+      <aside className={"st-sidebar" + (sidebarOpen ? " is-open" : "")} id="skytrace-sidebar" aria-label="Main navigation">
+        <div className="st-sidebar-brand">
+          <Link href="/dashboard" className="st-brand">
+            <span className="st-brand__symbol"><Aperture size={22} strokeWidth={1.45} /></span>
+            <span className="st-brand__wordmark">SKYTRACE<small>OBSERVE · UNDERSTAND · DISCOVER</small></span>
           </Link>
+          <button type="button" className="st-sidebar-close" onClick={closeSidebar} aria-label="Close navigation"><X size={18} /></button>
         </div>
 
-        <div className="hidden items-center gap-5 text-xs text-slate-400 lg:flex">
-          <span className="flex items-center gap-2">
-            <span className="status-dot offline" />
-            No observatory connected
-          </span>
+        <div className="st-sidebar-intro">
+          <span>THE UNIVERSE IS NOT A DISTANCE.</span>
+          <p>It is a question waiting to be explored.</p>
         </div>
 
-        <Link
-          href="/settings"
-          className="flex items-center gap-2 rounded-md border border-[var(--border)] px-3 py-2.5 text-xs text-slate-300 transition hover:bg-white/5 hover:text-white"
-        >
-          <Settings size={15} />
-          <span className="hidden sm:inline">Settings</span>
-        </Link>
-      </header>
-
-      {sidebarOpen && (
-        <button
-          type="button"
-          aria-label="Close navigation menu"
-          onClick={closeSidebar}
-          className="fixed inset-0 z-[55] bg-black/65 backdrop-blur-[2px] lg:hidden"
-        />
-      )}
-
-      <aside
-        id="skytrace-sidebar"
-        aria-label="Main navigation"
-        aria-hidden={false}
-        className={`fixed bottom-0 left-0 top-14 z-[60] flex w-[248px] max-w-[85vw] flex-col border-r border-[var(--border)] bg-[#0a0e14] transition-transform duration-300 ease-out lg:translate-x-0 lg:shadow-none ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
-          <div>
-            <p className="text-[10px] font-semibold tracking-[0.18em] text-[#a8c5d3]">
-              NAVIGATION
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Explore the SKYTRACE platform
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={closeSidebar}
-            aria-label="Close navigation"
-            className="rounded-lg p-2 text-slate-500 transition hover:bg-white/5 hover:text-white"
-          >
-            <X size={17} />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-3 py-5">
-          <div className="mb-2 px-3 text-[9px] font-bold tracking-[0.18em] text-[#8e9188]">
-            DISCOVER
-          </div>
-
-          <nav className="space-y-0.5">
-            {publicLinks.map((item) => (
-              <NavigationLink
-                key={item.href}
-                item={item}
-                active={pathname === item.href || pathname.startsWith(item.href + "/")}
-                onNavigate={closeSidebar}
-              />
-            ))}
-          </nav>
-
-          <div className="mb-2 mt-6 flex items-center justify-between px-3">
-            <span className="text-[10px] font-semibold tracking-[0.15em] text-slate-600">
-              RESEARCH WORKSPACE
-            </span>
-
-            <button
-              type="button"
-              onClick={() => setResearchOpen((open) => !open)}
-              className="text-slate-500 transition hover:text-slate-200"
-              aria-label="Toggle research navigation"
-              aria-expanded={researchOpen}
-            >
-              <ChevronDown
-                size={15}
-                className={`transition-transform ${researchOpen ? "" : "-rotate-90"}`}
-              />
-            </button>
-          </div>
-
-          {researchOpen && (
-            <nav className="space-y-1">
-              {researchLinks.map((item) => (
-                <NavigationLink
+        <nav className="st-sidebar-nav">
+          {navGroups.map((group) => (
+            <div className="st-nav-group" key={group.label}>
+              <p className="st-nav-group__label">{group.label}</p>
+              {group.items.map((item) => (
+                <NavigationItem
                   key={item.href}
                   item={item}
-                  active={
-                    pathname === item.href ||
-                    (item.href !== "/research" &&
-                      pathname.startsWith(item.href + "/"))
-                  }
+                  active={isPathActive(pathname, item.href)}
                   onNavigate={closeSidebar}
                 />
               ))}
-            </nav>
-          )}
+            </div>
+          ))}
+        </nav>
 
-          <div className="mb-2 mt-6 px-3 text-[9px] font-bold tracking-[0.18em] text-[#8e9188]">
-            PLATFORM
+        <div className="st-sidebar-bottom">
+          <div className="st-service-state">
+            <span className={"st-service-state__dot is-" + databaseState} />
+            <span>{databaseState === "checking" ? "CHECKING DATA SERVICES" : databaseState === "online" ? "DATABASE SERVICE AVAILABLE" : "DATABASE SERVICE UNAVAILABLE"}</span>
           </div>
-
-          <nav className="space-y-1">
-            <NavigationLink
-              item={{
-                label: "Analytics",
-                href: "/analytics",
-                icon: BarChart3,
-              }}
-              active={pathname === "/analytics"}
-              onNavigate={closeSidebar}
-            />
-
-            <NavigationLink
-              item={{
-                label: "Archive",
-                href: "/archive",
-                icon: Database,
-              }}
-              active={pathname === "/archive"}
-              onNavigate={closeSidebar}
-            />
-
-            <NavigationLink
-              item={{
-                label: "Settings",
-                href: "/settings",
-                icon: Settings,
-              }}
-              active={pathname === "/settings"}
-              onNavigate={closeSidebar}
-            />
-          </nav>
-        </div>
-
-        <div className="border-t border-[var(--border)] p-4">
-          <div className="flex items-center gap-2">
-            <span className="status-dot warning" />
-            <span className="text-[11px] text-slate-400">
-              Device integration pending
-            </span>
-          </div>
-          <div className="mt-2 text-[10px] text-slate-600">
-            SKYTRACE · Global Astronomy Platform
-          </div>
+          <p>Service reachability only. Instrument connectivity is reported separately by registered device records.</p>
+          <Link href="/settings" className="st-settings-link" onClick={closeSidebar}>
+            <Settings size={15} /> Workspace settings <ArrowUpRight size={13} />
+          </Link>
         </div>
       </aside>
 
-      <TabSessionGate>
-        <main className="min-h-screen pt-14 lg:pl-[248px]">
-          <SpaceNewsTicker />
-          <div className="min-h-[calc(100vh-100px)] px-4 py-5 sm:px-6 lg:px-7 lg:py-6">
-            {children}
-          </div>
+      {sidebarOpen && <button type="button" className="st-sidebar-scrim" aria-label="Close navigation" onClick={closeSidebar} />}
 
-          <footer className="border-t border-[var(--border)] px-6 py-3 text-[9px] tracking-wide text-slate-600">
-            SKYTRACE · Global Astronomical Observation & Intelligence Platform
-          </footer>
-        </main>
-      </TabSessionGate>
+      <div className="st-shell-main">
+        <header className="st-topbar">
+          <div className="st-topbar__left">
+            <button
+              type="button"
+              className="st-menu-button"
+              onClick={() => setSidebarOpen((open) => !open)}
+              aria-label={sidebarOpen ? "Close navigation" : "Open navigation"}
+              aria-expanded={sidebarOpen}
+              aria-controls="skytrace-sidebar"
+            >
+              {sidebarOpen ? <X size={19} /> : <Menu size={19} />}
+            </button>
+            <div className="st-breadcrumb">
+              <span>SKYTRACE</span><i>/</i><strong>{pageName}</strong>
+            </div>
+          </div>
+          <div className="st-topbar__actions">
+            <button type="button" className="st-command-trigger" onClick={() => setCommandOpen(true)}>
+              <Search size={15} /><span>Quick navigation</span><kbd>⌘ K</kbd>
+            </button>
+            <span className={"st-topbar-service is-" + databaseState}>
+              <i />{databaseState === "checking" ? "CHECKING" : databaseState === "online" ? "DATA SERVICE" : "SERVICE OFFLINE"}
+            </span>
+          </div>
+        </header>
+
+        <div className="st-news-region"><SpaceNewsTicker /></div>
+
+        <TabSessionGate>
+          <main className="st-main-content">
+            <div className="st-page-stage page-enter">{children}</div>
+            <footer className="st-global-footer">
+              <span>SKYTRACE · ASTRONOMICAL EXPLORATION & RESEARCH</span>
+              <span>SCIENTIFIC RECORDS · VERIFIED SOURCES · TRACEABLE METHODS</span>
+            </footer>
+          </main>
+        </TabSessionGate>
+      </div>
+
+      <CommandPalette
+        open={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        onNavigate={closeSidebar}
+      />
     </div>
   );
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-[var(--background)]" />
-      }
-    >
+    <Suspense fallback={<div className="st-app-loading"><Aperture size={24} /> SKYTRACE</div>}>
       <AppShellContent>{children}</AppShellContent>
     </Suspense>
   );
