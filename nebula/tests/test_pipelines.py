@@ -58,11 +58,11 @@ class KnowledgeIngestionTests(unittest.TestCase):
 
         trainer_source = entrypoints[0].read_text(encoding="utf-8")
         self.assertIn('Qwen/Qwen3.8-27B', trainer_source)
-        self.assertIn('"model_type", "qwen3_5"', trainer_source)
-        self.assertIn('"quant_method", "bnb"', trainer_source)
-        self.assertIn('"quant_bits", "4"', trainer_source)
-        self.assertIn('"tuner_type", "lora"', trainer_source)
-        self.assertIn('"freeze_vit", "true"', trainer_source)
+        self.assertIn('"--model_type", "qwen3_5"', trainer_source)
+        self.assertIn('"--quant_method", "bnb"', trainer_source)
+        self.assertIn('"--quant_bits", "4"', trainer_source)
+        self.assertIn('"--tuner_type", "lora"', trainer_source)
+        self.assertIn('"--freeze_vit", "true"', trainer_source)
         self.assertIn('MIN_TRAIN_EXAMPLES = 1000', trainer_source)
         self.assertNotIn('AutoModelForCausalLM', trainer_source)
 
